@@ -30,7 +30,7 @@
       "to": "static",
       "type": "request",
       "label": "画面ファイルを取得",
-      "note": "キャッシュにない画面を、非公開の S3 バケットから取得する。OAC により CloudFront が署名付きリクエストを送り、バケットポリシーはこの配信からの読み取りだけを許す。",
+      "note": "キャッシュにない画面を、非公開の S3 バケットから取得する。S3 は /events/evt_print のようなパスに index.html を補わないため、ビューアーリクエストの CloudFront Function が URI を /events/evt_print/index.html に書き換えてから送る。OAC により CloudFront が署名付きリクエストを送り、バケットポリシーはこの配信からの読み取りだけを許す。",
       "via": "HTTPS",
       "terms": [
         "aws-cloudfront",
@@ -50,13 +50,14 @@
       "to": "cdn",
       "type": "response",
       "label": "HTML を返す",
-      "note": "S3 がイベント申込画面の HTML を返す。ブラウザは画面が読み込む JavaScript や画像も同様に取得できる。",
+      "note": "S3 がイベント申込画面の HTML を返す。Cache-Control はアップロード時にオブジェクトへ付けたメタデータ。ブラウザは画面が読み込む JavaScript や画像も同様に取得できる。",
       "data": {
         "start": "HTTP/1.1 200 OK",
         "headers": {
           "Content-Type": "text/html; charset=utf-8",
           "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
           "Last-Modified": "Tue, 01 Dec 2026 09:00:00 GMT",
+          "Cache-Control": "max-age=60",
           "Content-Length": "4821"
         }
       }
@@ -66,7 +67,7 @@
       "to": "browser",
       "type": "response",
       "label": "申込画面を表示",
-      "note": "CloudFront の応答を受け、ブラウザにフォームが表示される。今回はキャッシュになかったため X-Cache が Miss になる。Cache-Control の 60 秒の間は、次の閲覧者にエッジのキャッシュから返せる。",
+      "note": "CloudFront の応答を受け、ブラウザにフォームが表示される。今回はキャッシュになかったため X-Cache が Miss になる。エッジに置く期間は、キャッシュポリシーの最小・既定・最大 TTL と、S3 の応答に付いた Cache-Control で決まる。この構成ではポリシーの範囲内でオリジンの max-age=60 が使われ、60 秒の間は次の閲覧者にエッジのキャッシュから返す。ブラウザ側も同じ Cache-Control を見て、60 秒は自分のキャッシュを使う。",
       "data": {
         "start": "HTTP/1.1 200 OK",
         "headers": {
@@ -147,10 +148,10 @@
           "Host": "tsudoi.example",
           "Content-Type": "application/json",
           "Idempotency-Key": "demo-aoi-01",
-          "X-Forwarded-For": "203.0.113.24, 130.176.0.10",
+          "X-Forwarded-For": "203.0.113.24, 192.0.2.10",
           "X-Forwarded-Proto": "https",
           "X-Forwarded-Port": "443",
-          "X-Amzn-Trace-Id": "Root=1-674e5a3b-<ランダム値>"
+          "X-Amzn-Trace-Id": "Root=1-6b10bf8b-<ランダム値>"
         },
         "body": {
           "participantId": "person_aoi",
