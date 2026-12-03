@@ -6,7 +6,7 @@
 
 [![diagram-docsの紹介動画。システムの動きを、図の上で追える。](docs/readme/demo-poster.png)](docs/readme/demo.mp4)
 
-[デモ動画（ナレーション・BGM・字幕付き）](docs/readme/demo.mp4) ／ [操作できるデモの見どころ](examples/tsudoi/docs/dev/README.md)
+**[ブラウザで触れるデモ](https://kodansha.github.io/diagram-docs/)** ／ [デモ動画（ナレーション・BGM・字幕付き）](docs/readme/demo.mp4) ／ [デモの見どころ](examples/tsudoi/docs/dev/README.md)
 
 静的な構成図は、システムの全体像やサービスのつながりを共有するのに向いている。diagram-docs は、その図を読んだ人が「どの順番で動く？」「この矢印で何が流れる？」「失敗したらどこへ進む？」と気になったとき、図の上で答えを探せるようにする。
 
@@ -17,7 +17,7 @@
 | このサービスは何を担当している？ | ノードから用語の解説を開き、仕組み・この構成での使い方・設定の落とし穴を読む |
 | 入力やタイミングが違うとどうなる？ | 入力例を替えて判定が止まる規則を比べ、別の筋書きで状態の変化を再生する |
 
-ローカルデモは開発手順の `corepack pnpm docs:dev` で開ける。
+[デモサイト](https://kodansha.github.io/diagram-docs/) で、すぐに試せる。手元では開発手順の `corepack pnpm docs:dev` で開ける。
 
 ## できること
 
