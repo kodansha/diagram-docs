@@ -1,0 +1,15 @@
+{
+  "specVersion": 1,
+  "system": "../system.json",
+  "id": "ok",
+  "title": "OK",
+  "steps": [
+    {
+      "from": "web",
+      "to": "api",
+      "type": "request",
+      "label": "GET /",
+      "nots": "typo"
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system-transaction.json",
+  "id": "transaction",
+  "title": "申込APIの中を見る",
+  "summary": "構成図の「申込API」を、判断と保存の責務に分けて追う。実装コードではなく、サンプルの設計を説明する擬似コード。",
+  "steps": [
+    {
+      "from": "route",
+      "to": "policy",
+      "type": "request",
+      "label": "受付条件を渡す",
+      "note": "受付中か、既存申込があるか、残席はいくつか。入力を揃える。",
+      "data": {
+        "input": {
+          "period": "during",
+          "existing": null,
+          "remaining": 1,
+          "waiting": 0,
+          "allowWaitlist": true
+        }
+      },
+      "terms": [
+        "reservation"
+      ],
+      "via": "in-function"
+    },
+    {
+      "from": "policy",
+      "to": "route",
+      "type": "response",
+      "label": "席の確保を試みる",
+      "note": "ここでreserveと判定しても、席が確保できたことにはならない。",
+      "data": {
+        "result": {
+          "rule": "available",
+          "action": "reserve"
+        }
+      },
+      "terms": [
+        "seat-lock"
+      ]
+    },
+    {
+      "from": "route",
+      "to": "transaction",
+      "type": "request",
+      "label": "申込の取引を始める",
+      "note": "キーがすでに記録されていれば前回の結果を返す。新規ならロックを取る。",
+      "data": {
+        "code": "withEventLock(eventId, async tx => {\n  const previous = await tx.findResult(personId, key)\n  if (previous) return previous\n  // Re-read availability under the lock.\n})"
+      },
+      "terms": [
+        "seat-lock",
+        "idempotency"
+      ],
+      "via": "in-function"
+    },
+    {
+      "from": "transaction",
+      "to": "policy",
+      "type": "request",
+      "label": "最新の値で判定し直す",
+      "note": "他の申込が先に確定していれば、ここでwaitingへ変わる。",
+      "data": {
+        "input": {
+          "remaining": 0,
+          "waiting": 0,
+          "allowWaitlist": true
+        }
+      },
+      "terms": [
+        "seat-lock"
+      ],
+      "via": "in-function"
+    },
+    {
+      "from": "policy",
+      "to": "transaction",
+      "type": "response",
+      "label": "キャンセル待ちにする",
+      "note": "同じ判定の図のwaitlist規則。判断の理由を二重に書かず、共通の順序で評価する。",
+      "data": {
+        "result": {
+          "rule": "waitlist",
+          "action": "waitlist"
+        }
+      },
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "from": "transaction",
+      "to": "repository",
+      "type": "request",
+      "label": "申込と操作結果を保存する",
+      "note": "キャンセル待ちは席を消費しない。結果を同じ取引に保存し、コミットする。",
+      "data": {
+        "code": "await tx.addReservation({ status: 'waiting' })\nawait tx.saveResult(personId, key, response)\nawait tx.commit()"
+      },
+      "terms": [
+        "idempotency"
+      ],
+      "via": "in-function"
+    },
+    {
+      "from": "repository",
+      "to": "route",
+      "type": "response",
+      "label": "保存済みの結果を返す",
+      "note": "HTTPへの変換は入口の責務。メール配信はこの関数では行わない。",
+      "data": {
+        "result": {
+          "status": 201,
+          "reservation": {
+            "status": "waiting",
+            "position": 1
+          }
+        }
+      },
+      "terms": [
+        "reservation"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/states.schema.json",
+  "specVersion": 1,
+  "kind": "states",
+  "id": "reservation-states",
+  "title": "待っていた1席が、自分のチケットになるまで",
+  "summary": "ミナトさん1人の申込を追う。人が押すボタンと、時計で進む処理を分けて見る。通知の配信失敗は、この状態を変えない。",
+  "glossary": "glossary.json",
+  "states": [
+    {
+      "id": "waiting",
+      "label": "キャンセル待ち",
+      "tone": "wait",
+      "pos": {
+        "col": 0,
+        "row": 0
+      },
+      "screen": "待ち順を表示する",
+      "job": "空きが出たら先頭から案内する",
+      "person": "そのまま待つか、取消できる",
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "offered",
+      "label": "案内中・20分取り置き",
+      "tone": "progress",
+      "pos": {
+        "col": 1,
+        "row": 0
+      },
+      "screen": "参加するボタンと有効期限",
+      "job": "期限切れを確認する",
+      "person": "期限内に参加を確定する",
+      "terms": [
+        "offer"
+      ]
+    },
+    {
+      "id": "confirmed",
+      "label": "参加確定",
+      "tone": "ok",
+      "pos": {
+        "col": 2,
+        "row": 0
+      },
+      "screen": "当日のチケット",
+      "job": "確認メールの配送を進める",
+      "person": "当日チケットを提示する",
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "expired",
+      "label": "案内期限切れ",
+      "tone": "error",
+      "pos": {
+        "col": 1,
+        "row": 1
+      },
+      "screen": "期限切れ。再度申し込める",
+      "job": "席を次の待ち人に回す",
+      "person": "もう一度待つなら新しく申し込む",
+      "terms": [
+        "offer"
+      ]
+    },
+    {
+      "id": "cancelled",
+      "label": "取消済み",
+      "tone": "wait",
+      "pos": {
+        "col": 2,
+        "row": 1
+      },
+      "screen": "取消済み",
+      "job": "確定・案内中なら席を次の人へ回す",
+      "person": "参加するなら新しく申し込む",
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "checked-in",
+      "label": "受付済み",
+      "tone": "ok",
+      "pos": {
+        "col": 3,
+        "row": 0
+      },
+      "screen": "受付済み。入場できる",
+      "job": "再スキャンでも状態を増やさない",
+      "person": "スタッフが入場を案内する",
+      "terms": [
+        "check-in"
+      ]
+    }
+  ],
+  "start": {
+    "to": "waiting",
+    "label": "満席のため待ちに登録",
+    "does": [
+      "この筋書きはキャンセル待ちから始まる。空きがある通常申込は直接confirmedになる。"
+    ]
+  },
+  "transitions": [
+    {
+      "id": "offer",
+      "from": "waiting",
+      "to": "offered",
+      "label": "空きが出た",
+      "by": "job",
+      "when": "取消または期限切れで席が空き、待ち順の先頭だった",
+      "does": [
+        "held を1増やす",
+        "案内期限を20分後にする",
+        "案内をOutboxへ保存する"
+      ],
+      "notify": "参加案内をOutboxへ保存する。配信は別の処理で行う。"
+    },
+    {
+      "id": "accept",
+      "from": "offered",
+      "to": "confirmed",
+      "label": "参加を確定",
+      "by": "person",
+      "when": "ロック後に確かめた現在時刻が、案内期限より前",
+      "does": [
+        "held を1減らし confirmed を1増やす",
+        "確定通知をOutboxへ保存する"
+      ],
+      "notify": "参加確定メールをOutboxへ保存する。"
+    },
+    {
+      "id": "expire",
+      "from": "offered",
+      "to": "expired",
+      "label": "20分を過ぎた",
+      "by": "job",
+      "when": "現在時刻が期限以降で、まだoffered",
+      "does": [
+        "held を1減らす",
+        "同じ取引で次の待ち人へ席を取り置く"
+      ],
+      "notify": "次に待つ人がいれば、その人への案内をOutboxへ保存する。"
+    },
+    {
+      "id": "cancel-wait",
+      "from": "waiting",
+      "to": "cancelled",
+      "label": "待ちを取り消す",
+      "by": "person",
+      "when": "本人が待ちをやめた",
+      "does": [
+        "待ち順から外す。席数は変わらない"
+      ]
+    },
+    {
+      "id": "cancel-offer",
+      "from": "offered",
+      "to": "cancelled",
+      "label": "案内を辞退",
+      "by": "person",
+      "when": "本人が案内を辞退した",
+      "does": [
+        "held を1減らす",
+        "次の待ち人へ案内する"
+      ],
+      "notify": "次に待つ人がいれば、その人への案内をOutboxへ保存する。"
+    },
+    {
+      "id": "cancel-seat",
+      "from": "confirmed",
+      "to": "cancelled",
+      "label": "参加を取り消す",
+      "by": "person",
+      "when": "当日の受付前に本人が取消",
+      "does": [
+        "confirmed を1減らす",
+        "次の待ち人へ案内する"
+      ],
+      "notify": "次に待つ人がいれば、その人への案内をOutboxへ保存する。"
+    },
+    {
+      "id": "check-in",
+      "from": "confirmed",
+      "to": "checked-in",
+      "label": "受付で提示",
+      "by": "person",
+      "when": "スタッフが有効なチケットを確認した",
+      "does": [
+        "受付済みにする"
+      ]
+    },
+    {
+      "id": "scan-again",
+      "from": "checked-in",
+      "to": "checked-in",
+      "label": "もう一度スキャン",
+      "by": "person",
+      "when": "同じチケットをもう一度提示",
+      "does": [
+        "受付済みと返す。入場回数を増やさない"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "attend",
+      "label": "案内を受けて当日参加",
+      "steps": [
+        "offer",
+        "accept",
+        "check-in",
+        "scan-again"
+      ]
+    },
+    {
+      "id": "missed",
+      "label": "返事が間に合わない",
+      "steps": [
+        "offer",
+        "expire"
+      ]
+    },
+    {
+      "id": "decline",
+      "label": "案内を辞退する",
+      "steps": [
+        "offer",
+        "cancel-offer"
+      ]
+    },
+    {
+      "id": "cancel",
+      "label": "確定後に取り消す",
+      "steps": [
+        "offer",
+        "accept",
+        "cancel-seat"
+      ]
+    },
+    {
+      "id": "direct",
+      "label": "空きがあれば直接確定",
+      "steps": [
+        "check-in"
+      ],
+      "from": "confirmed"
+    }
+  ]
+}

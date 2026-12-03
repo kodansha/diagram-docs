@@ -1,0 +1,242 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/decision.schema.json",
+  "specVersion": 1,
+  "kind": "decision",
+  "id": "admission",
+  "title": "この人は、いま申し込める？",
+  "summary": "「満席か？」だけで決めない。期間、既存申込、待っている人の順に意味がある。例を切り替えて、どの規則で止まるかを比べる。",
+  "glossary": "glossary.json",
+  "inputsTitle": "判定に渡す値（すべて架空）",
+  "inputs": [
+    {
+      "key": "event",
+      "label": "イベント"
+    },
+    {
+      "key": "period",
+      "label": "受付期間"
+    },
+    {
+      "key": "existing",
+      "label": "既存申込"
+    },
+    {
+      "key": "remaining",
+      "label": "残席"
+    },
+    {
+      "key": "waiting",
+      "label": "先に待っている人数"
+    },
+    {
+      "key": "allowWaitlist",
+      "label": "待ちを希望"
+    }
+  ],
+  "rules": [
+    {
+      "id": "closed",
+      "when": "イベントが中止されている",
+      "then": "申込を受け付けない",
+      "outcome": "reject",
+      "why": "受付時刻や残席に関係なく中止を優先する。",
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "before",
+      "when": "受付開始前",
+      "then": "開始時刻を案内する",
+      "outcome": "reject",
+      "why": "早くアクセスした人だけが席を取ることを防ぐ。",
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "after",
+      "when": "受付終了後",
+      "then": "受付終了を返す",
+      "outcome": "reject",
+      "why": "残席があっても期間外は受け付けない。",
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "existing",
+      "when": "有効な申込がすでにある",
+      "then": "その申込を返す",
+      "outcome": "pass",
+      "why": "満席判定より先。同じ人の申込を増やさない。",
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "available",
+      "when": "残席があり、キャンセル待ちがいない",
+      "then": "席の確保を試みる",
+      "outcome": "pass",
+      "why": "ここでの結果は確約ではない。保存時にロック後の値で再確認する。",
+      "terms": [
+        "seat-lock"
+      ]
+    },
+    {
+      "id": "waitlist",
+      "when": "キャンセル待ちを希望している",
+      "then": "待ち順を登録する",
+      "outcome": "pass",
+      "why": "待っている人がいるとき、新規の人を先に確定しない。",
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "full",
+      "when": "それ以外",
+      "then": "満席を返す",
+      "outcome": "reject",
+      "why": "待ちを希望しない人に、勝手に待ち登録をしない。",
+      "terms": [
+        "reservation"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "last-seat",
+      "label": "最後の1席",
+      "input": {
+        "event": "open",
+        "period": "during",
+        "existing": null,
+        "remaining": 1,
+        "waiting": 0,
+        "allowWaitlist": true
+      },
+      "rule": "available",
+      "expect": {
+        "value": "ロック後に再確認して参加確定へ"
+      }
+    },
+    {
+      "id": "full-wait",
+      "label": "満席・待つ",
+      "input": {
+        "event": "open",
+        "period": "during",
+        "existing": null,
+        "remaining": 0,
+        "waiting": 2,
+        "allowWaitlist": true
+      },
+      "rule": "waitlist",
+      "expect": {
+        "value": "キャンセル待ち3番"
+      }
+    },
+    {
+      "id": "duplicate",
+      "label": "満席でも申込済み",
+      "input": {
+        "event": "open",
+        "period": "during",
+        "existing": "confirmed",
+        "remaining": 0,
+        "waiting": 2,
+        "allowWaitlist": false
+      },
+      "rule": "existing",
+      "expect": {
+        "value": "自分の参加確定を返す"
+      }
+    },
+    {
+      "id": "queue-first",
+      "label": "席はあるが先に待つ人がいる",
+      "input": {
+        "event": "open",
+        "period": "during",
+        "existing": null,
+        "remaining": 1,
+        "waiting": 2,
+        "allowWaitlist": true
+      },
+      "rule": "waitlist",
+      "expect": {
+        "value": "先に待つ人を優先し、キャンセル待ち3番"
+      }
+    },
+    {
+      "id": "no-wait",
+      "label": "満席・待たない",
+      "input": {
+        "event": "open",
+        "period": "during",
+        "existing": null,
+        "remaining": 0,
+        "waiting": 2,
+        "allowWaitlist": false
+      },
+      "rule": "full",
+      "expect": {
+        "status": 409,
+        "code": "EVENT_FULL"
+      }
+    },
+    {
+      "id": "too-early",
+      "label": "受付開始前",
+      "input": {
+        "event": "open",
+        "period": "before",
+        "existing": null,
+        "remaining": 12,
+        "waiting": 0,
+        "allowWaitlist": true
+      },
+      "rule": "before",
+      "expect": {
+        "status": 409,
+        "code": "NOT_OPEN_YET"
+      }
+    },
+    {
+      "id": "too-late",
+      "label": "受付終了後",
+      "input": {
+        "event": "open",
+        "period": "after",
+        "existing": null,
+        "remaining": 4,
+        "waiting": 0,
+        "allowWaitlist": true
+      },
+      "rule": "after",
+      "expect": {
+        "status": 409,
+        "code": "REGISTRATION_CLOSED"
+      }
+    },
+    {
+      "id": "cancelled",
+      "label": "中止されたイベント",
+      "input": {
+        "event": "cancelled",
+        "period": "during",
+        "existing": null,
+        "remaining": 12,
+        "waiting": 0,
+        "allowWaitlist": true
+      },
+      "rule": "closed",
+      "expect": {
+        "status": 410,
+        "code": "EVENT_CANCELLED"
+      }
+    }
+  ]
+}

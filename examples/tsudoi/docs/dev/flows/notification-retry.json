@@ -1,0 +1,162 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "notification-retry",
+  "title": "メールが失敗しても申込は消えない",
+  "summary": "配信サービスが一度503を返す。申込は確定のまま、配送待ちだけを再試行する。図では別の色の非同期処理と、HTTP応答を見比べられる。",
+  "steps": [
+    {
+      "from": "queue",
+      "to": "worker",
+      "type": "async",
+      "label": "未送信の通知を取り出す",
+      "note": "申込APIはすでに201を返している。ここからは別の処理。",
+      "data": {
+        "job": {
+          "id": "msg_aoi",
+          "type": "reservation.confirmed",
+          "attempt": 1
+        }
+      },
+      "terms": [
+        "outbox"
+      ],
+      "via": "event"
+    },
+    {
+      "from": "worker",
+      "to": "mail",
+      "type": "request",
+      "label": "確認メールを送る",
+      "note": "初回の配信。再試行しても同じキーを使う。",
+      "data": {
+        "start": "POST https://mail.tsudoi.example/messages",
+        "headers": {
+          "Idempotency-Key": "msg_aoi"
+        },
+        "body": {
+          "to": "aoi@example.com",
+          "template": "reservation-confirmed",
+          "reservationId": "res_aoi"
+        }
+      },
+      "terms": [
+        "retry"
+      ],
+      "via": "external-api"
+    },
+    {
+      "from": "mail",
+      "to": "worker",
+      "type": "response",
+      "label": "503 一時的に利用できない",
+      "note": "この失敗を「申込の失敗」として扱わない。",
+      "data": {
+        "start": "HTTP/1.1 503 Service Unavailable",
+        "headers": {
+          "Retry-After": "30"
+        },
+        "body": {
+          "code": "TEMPORARILY_UNAVAILABLE"
+        }
+      },
+      "terms": [
+        "retry"
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "type": "request",
+      "label": "30秒後の再試行を保存",
+      "note": "配送失敗の回数と次回時刻を保存する。申込のstatusは更新しない。",
+      "data": {
+        "sql": "UPDATE outbox SET attempts = 1,\n  next_attempt_at = now() + interval '30 seconds' WHERE id = 'msg_aoi';",
+        "result": {
+          "reservationStatus": "confirmed",
+          "deliveryStatus": "retrying"
+        }
+      },
+      "terms": [
+        "outbox",
+        "retry"
+      ]
+    },
+    {
+      "from": "clock",
+      "to": "worker",
+      "type": "async",
+      "label": "再試行の時刻になる",
+      "note": "30秒後以降のポーリングで再び対象になる。このサンプルでは最大3回、30秒・60秒あけて試す。",
+      "data": {
+        "event": {
+          "type": "outbox.tick",
+          "dueMessage": "msg_aoi",
+          "attempt": 2
+        }
+      },
+      "terms": [
+        "retry"
+      ],
+      "via": "event"
+    },
+    {
+      "from": "worker",
+      "to": "mail",
+      "type": "request",
+      "label": "同じ通知キーで再送",
+      "note": "応答が失われただけで初回が受理されていた場合も、配信サービスが同じキーを同じ送信として扱う契約。",
+      "data": {
+        "start": "POST https://mail.tsudoi.example/messages",
+        "headers": {
+          "Idempotency-Key": "msg_aoi"
+        },
+        "body": {
+          "to": "aoi@example.com",
+          "template": "reservation-confirmed",
+          "reservationId": "res_aoi"
+        }
+      },
+      "terms": [
+        "idempotency",
+        "retry"
+      ],
+      "via": "external-api"
+    },
+    {
+      "from": "mail",
+      "to": "worker",
+      "type": "response",
+      "label": "202 配信を受け付けた",
+      "note": "再試行が成功した。",
+      "data": {
+        "start": "HTTP/1.1 202 Accepted",
+        "body": {
+          "messageId": "mail_demo_02"
+        }
+      },
+      "terms": [
+        "retry"
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "type": "request",
+      "label": "通知だけを送信済みにする",
+      "note": "参加確定の状態は最初から変わっていない。最大回数を超えた場合は配送失敗としてスタッフに表示し、手動再送できる。",
+      "data": {
+        "sql": "UPDATE outbox SET sent_at = now(), attempts = 2 WHERE id = 'msg_aoi';",
+        "result": {
+          "reservationStatus": "confirmed",
+          "deliveryStatus": "sent"
+        }
+      },
+      "terms": [
+        "outbox",
+        "retry"
+      ]
+    }
+  ]
+}

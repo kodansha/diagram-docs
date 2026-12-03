@@ -1,0 +1,233 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "reservation",
+  "title": "残り1席に申し込む",
+  "summary": "アオイさんが最後の1席を取る。受付の判定と席の確保は別の仕事。申込と通知の配送待ちを同じ取引で保存する。",
+  "steps": [
+    {
+      "from": "browser",
+      "to": "api",
+      "type": "request",
+      "label": "参加するを押す",
+      "note": "定員12名、確定11名の版画ワークショップ。ボタンを連打しても同じ結果を返せるよう、同じ操作には同じキーを使う。",
+      "data": {
+        "start": "POST /api/events/evt_print/reservations HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi.example",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "demo-aoi-01",
+          "Cookie": "session=<demo-session>"
+        },
+        "body": {
+          "participantId": "person_aoi",
+          "waitlist": true
+        }
+      },
+      "terms": [
+        "reservation",
+        "idempotency"
+      ],
+      "via": "http"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "同じ操作の結果を探す",
+      "note": "画面から渡されたキーと参加者を組にして検索する。これは新しい操作なので、まだ結果はない。",
+      "data": {
+        "sql": "SELECT response FROM request_results\nWHERE participant_id = $1 AND request_key = $2;",
+        "params": [
+          "person_aoi",
+          "demo-aoi-01"
+        ]
+      },
+      "terms": [
+        "idempotency"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "未処理の操作だった",
+      "note": "保存済みの結果があればここで返し、席をもう一度減らさない。",
+      "data": {
+        "rows": [],
+        "result": {
+          "replayed": false
+        }
+      },
+      "terms": [
+        "idempotency"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "api",
+      "type": "internal",
+      "label": "受付できるか判定する",
+      "note": "受付期間内・重複申込なし・空きあり。詳しい順番は「受付の判定」の図で、満席などの例と比べられる。",
+      "data": {
+        "input": {
+          "event": "open",
+          "period": "during",
+          "existing": null,
+          "remaining": 1,
+          "waiting": 0,
+          "allowWaitlist": true
+        },
+        "result": {
+          "rule": "available",
+          "action": "reserve"
+        }
+      },
+      "terms": [
+        "reservation"
+      ],
+      "via": "in-function"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "イベントの行をロックする",
+      "note": "表示時の残席は古くなりうる。同じイベントに対する申込・取消・繰り上げを、この行のロックで順番に処理する。",
+      "data": {
+        "sql": "BEGIN;\nSELECT capacity, confirmed, held\nFROM events WHERE id = $1 FOR UPDATE;",
+        "params": [
+          "evt_print"
+        ]
+      },
+      "terms": [
+        "seat-lock"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "ロック後も残り1席",
+      "note": "ロックを取ったあとで残席と同一参加者の申込を読み直す。この時点で満席なら、席の確保には進まない。",
+      "data": {
+        "rows": [
+          {
+            "capacity": 12,
+            "confirmed": 11,
+            "held": 0
+          }
+        ],
+        "result": {
+          "remaining": 1
+        }
+      },
+      "terms": [
+        "seat-lock"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "申込と配送待ちを一緒に保存",
+      "note": "残席を減らすだけで終わらせない。確定申込、操作の結果、確認メールの配送待ちを同じトランザクションに入れる。",
+      "data": {
+        "sql": "INSERT INTO reservations (id, event_id, participant_id, status)\nVALUES ('res_aoi', 'evt_print', 'person_aoi', 'confirmed');\nUPDATE events SET confirmed = confirmed + 1 WHERE id = 'evt_print';\nINSERT INTO outbox (id, type, reservation_id)\nVALUES ('msg_aoi', 'reservation.confirmed', 'res_aoi');\nINSERT INTO request_results (participant_id, request_key, response)\nVALUES ($1, $2, $3);\nCOMMIT;",
+        "params": [
+          "person_aoi",
+          "demo-aoi-01",
+          {
+            "id": "res_aoi",
+            "status": "confirmed"
+          }
+        ]
+      },
+      "terms": [
+        "outbox",
+        "idempotency"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "席と通知予定が確定した",
+      "note": "確定12名、残席0。DBへの保存が失敗した場合は取引全体を取り消し、成功として返さない。",
+      "data": {
+        "result": {
+          "committed": true,
+          "confirmed": 12,
+          "held": 0,
+          "remaining": 0,
+          "outboxId": "msg_aoi"
+        }
+      },
+      "terms": [
+        "seat-lock",
+        "outbox"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "browser",
+      "type": "response",
+      "label": "参加確定を返す",
+      "note": "メールの到着を待たずに画面を確定する。APIの成功とメール配信の成功は別の出来事。",
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/reservations/res_aoi"
+        },
+        "body": {
+          "id": "res_aoi",
+          "status": "confirmed",
+          "notification": "queued"
+        }
+      },
+      "terms": [
+        "outbox"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "queue",
+      "type": "async",
+      "label": "配送待ちとして見える",
+      "note": "このノードは別のキュー製品ではなく、DBのOutbox表を仕事の側から見たもの。コミット済みの行だけが配送対象になる。",
+      "data": {
+        "event": {
+          "id": "msg_aoi",
+          "type": "reservation.confirmed",
+          "reservationId": "res_aoi",
+          "attempt": 0
+        }
+      },
+      "terms": [
+        "outbox"
+      ],
+      "via": "event"
+    },
+    {
+      "from": "browser",
+      "to": "browser",
+      "type": "internal",
+      "label": "マイチケットを表示する",
+      "note": "「参加確定・メールは送信待ち」と表示する。再読み込みしても申込一覧で確定を確認できる。",
+      "data": {
+        "ui": {
+          "heading": "週末の版画ワークショップ",
+          "status": "参加確定",
+          "ticket": "TSD-DEMO-AOI",
+          "notification": "送信待ち"
+        }
+      },
+      "terms": [
+        "reservation"
+      ],
+      "via": "in-function"
+    }
+  ]
+}

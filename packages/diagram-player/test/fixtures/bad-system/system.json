@@ -1,0 +1,41 @@
+{
+  "specVersion": 1,
+  "name": "Mini",
+  "layers": [
+    {
+      "id": "client",
+      "label": "CLIENT"
+    },
+    {
+      "id": "backend",
+      "label": "BACKEND"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "web",
+      "label": "Web",
+      "layer": "client",
+      "row": 0
+    },
+    {
+      "id": "api",
+      "label": "API",
+      "layer": "backend",
+      "row": 0
+    },
+    {
+      "id": "db",
+      "label": "DB",
+      "layer": "backend",
+      "row": 0,
+      "icon": "nope"
+    },
+    {
+      "id": "q",
+      "label": "Q",
+      "layer": "queue",
+      "row": 1
+    }
+  ]
+}

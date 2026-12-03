@@ -1,0 +1,7 @@
+{
+  "specVersion": 1,
+  "system": "../system.json",
+  "id": "f",
+  "title": "f",
+  "steps": [{ "from": "x", "to": "x", "type": "internal", "label": "l", "terms": ["cdn", "unknown"] }]
+}

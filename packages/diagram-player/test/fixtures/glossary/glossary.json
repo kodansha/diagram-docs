@@ -1,0 +1,6 @@
+{
+  "specVersion": 1,
+  "terms": [
+    { "id": "cdn", "title": "CDN", "summary": "Serves files from near the viewer.", "links": [{ "label": "x", "url": "ftp://bad" }] }
+  ]
+}

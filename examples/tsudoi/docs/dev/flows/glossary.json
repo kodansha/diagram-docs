@@ -1,0 +1,218 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/glossary.schema.json",
+  "specVersion": 1,
+  "terms": [
+    {
+      "id": "reservation",
+      "title": "申込の状態",
+      "summary": "待ち・案内中・確定は別の約束。",
+      "about": "状態は、いま何ができるかを表す名前。",
+      "here": "waitingは席を使わず、offeredは20分間の席を取り置く。confirmedで初めて当日のチケットを出す。",
+      "pitfalls": "メールが送れなかったことを理由に、confirmedをwaitingへ戻さない。",
+      "icon": "tag"
+    },
+    {
+      "id": "seat-lock",
+      "title": "席のロック",
+      "summary": "最後の1席を2人に渡さないため、同じイベントの更新を順番に行う。",
+      "about": "読み取った値は、その直後に別の処理が変更することがある。",
+      "here": "イベント行をロックしてから残席と申込を読み直す。申込・取消・期限切れの処理が同じ規約を守る。",
+      "pitfalls": "画面の残席表示や、ロック前の判定だけでは席を確保できない。",
+      "icon": "lock"
+    },
+    {
+      "id": "idempotency",
+      "title": "同じ操作を一度として扱う",
+      "summary": "再送しても、同じ操作の結果を返す。",
+      "about": "通信の応答が失われると、利用者は成功したか分からず操作を繰り返す。",
+      "here": "参加者と操作キーを組にして結果を保存する。メール配信にはメッセージIDをキーとして渡す。",
+      "pitfalls": "キーだけで安全にはならない。保存の一意性と取引、配信先がキーを守る契約が必要。",
+      "icon": "key"
+    },
+    {
+      "id": "outbox",
+      "title": "Outbox（配送待ち）",
+      "summary": "申込と一緒に、あとで送る通知を保存する。",
+      "about": "DBに保存する処理と、外のサービスを呼ぶ処理は、同じ成功・失敗にならない。",
+      "here": "申込とOutbox行を同じトランザクションで保存し、ワーカーが未送信の行を読む。図の「配送待ち」はこの表の別の見方。",
+      "pitfalls": "DBに記録してから送るので、APIが成功してもメールはまだ届いていない。",
+      "icon": "database"
+    },
+    {
+      "id": "offer",
+      "title": "20分間の取り置き",
+      "summary": "キャンセル待ちの先頭に、期限付きで参加する権利を渡す。",
+      "about": "案内中の席を一般申込に渡すと、案内を受けた人の席がなくなる。",
+      "here": "残席は定員−confirmed−held。案内開始でheldを増やし、承諾でheldをconfirmedに移す。",
+      "pitfalls": "期限のちょうどその時刻は期限切れ。承諾と期限切れは同じロックの下で判定する。",
+      "icon": "clock"
+    },
+    {
+      "id": "retry",
+      "title": "通知の再試行",
+      "summary": "一時的な失敗では、通知だけをあとで送り直す。",
+      "about": "受付処理から配送を分けると、配送先の不調を申込の失敗にせずに済む。",
+      "here": "最大3回。次回まで30秒、次は60秒待つ。失敗が続いたらスタッフに表示し、手動再送する。",
+      "pitfalls": "受理されたが応答が届かなかった可能性もある。同じ配信キーで再送する。",
+      "icon": "mail"
+    },
+    {
+      "id": "check-in",
+      "title": "当日の受付",
+      "summary": "参加確定のチケットを、一度だけ受付済みにする。",
+      "about": "同じチケットが再提示されたときの動きも仕様の一部。",
+      "here": "confirmed→checked-inへ進む。同じチケットを再スキャンしても「受付済み」を返す。",
+      "pitfalls": "参加確定とメールの到着は別。マイチケットからも提示できる。",
+      "icon": "browser"
+    },
+    {
+      "id": "aws-alb",
+      "title": "Application Load Balancer",
+      "summary": "HTTP や HTTPS のリクエストを受けて、設定した転送先へ振り分ける。",
+      "here": "CloudFront が /api/* を HTTPS で ALB に転送する。ALB は VPC 内の申込 API に HTTP で転送し、通知ワーカーは転送先に含めない。",
+      "links": [
+        {
+          "label": "リスナーとルール（AWS）",
+          "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-listeners.html"
+        },
+        {
+          "label": "Amazon ECS での ALB の使い方（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html"
+        }
+      ],
+      "subtitle": "HTTPS の入口",
+      "body": [
+        "**入口を決める設定**：\n- **リスナー**が、どのプロトコル・ポートで受けるかを決める。\n- **ルール**が、パスなどに応じてどのターゲットグループへ転送するかを決める。"
+      ],
+      "pitfalls": "ALB が公開されていても、転送先の Fargate タスクに公開 IP は不要。タスク側では、ALB からアプリのポートへ届くようにネットワークを設定する。",
+      "checked": "2026-11-18"
+    },
+    {
+      "id": "aws-fargate",
+      "title": "Amazon ECS on Fargate",
+      "summary": "ECS がコンテナの起動や入れ替えを管理し、Fargate が実行に必要な基盤を用意する。",
+      "here": [
+        "プライベートサブネットで、常時動く申込 API と定期起動する通知ワーカーを分ける。",
+        "- **申込 API** は ECS サービスとして動き、ALB から HTTP を受けて申込と通知予定を PostgreSQL に保存する。\n- **通知ワーカー** は EventBridge Scheduler が起動する ECS タスク。通知予定を読み、NAT Gateway 経由で外部のメール API を呼ぶ。"
+      ],
+      "links": [
+        {
+          "label": "Fargate の実行基盤（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html"
+        },
+        {
+          "label": "ECS サービスのタスク管理（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html"
+        },
+        {
+          "label": "タスクのネットワーク（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html"
+        },
+        {
+          "label": "ALB のターゲット種別（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html"
+        }
+      ],
+      "subtitle": "コンテナの管理と実行",
+      "body": [
+        "**ECS と Fargate の分担**：\n- **ECS** は実行するコンテナを決め、サービスが指定したタスク数を維持する。\n- **Fargate** が実行基盤を管理する。利用側は CPU・メモリ・ネットワークなどを指定する。"
+      ],
+      "pitfalls": [
+        "- **転送先はタスクの IP。** Fargate のタスクは VPC 内に専用のネットワークインターフェースを持つ。ALB のターゲット種別は `ip` を選ぶ。\n- **サービスと定期タスク。** 申込 API の稼働数は ECS サービスが維持する。通知タスクは起動のたびに配送対象を確認する。"
+      ],
+      "checked": "2026-11-18"
+    },
+    {
+      "id": "aws-rds",
+      "title": "Amazon RDS for PostgreSQL",
+      "summary": "PostgreSQL を AWS の管理下で運用できるデータベースサービス。",
+      "here": "申込 API が確定した申込と通知予定を同じトランザクションで保存する。通知ワーカーは、その後でコミット済みの通知予定を読み取る。",
+      "links": [
+        {
+          "label": "Multi-AZ DB インスタンス構成（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html"
+        }
+      ],
+      "subtitle": "PostgreSQL と障害時の切り替え",
+      "body": [
+        "**Multi-AZ で備える障害**：別のアベイラビリティーゾーンに待機系を持ち、プライマリの障害時などに切り替えられる。図ではこの組を一つの RDS ノードで表す。"
+      ],
+      "pitfalls": "この図の Multi-AZ DB インスタンス構成では、待機系は読み取りの分散に使えない。役割は障害時の切り替え。",
+      "checked": "2026-11-18"
+    },
+    {
+      "id": "aws-cloudfront",
+      "title": "Amazon CloudFront",
+      "summary": "ブラウザからのリクエストをエッジで受け、パスごとにキャッシュや転送先を選ぶ。",
+      "subtitle": "一つの公開URLと二つのオリジン",
+      "here": [
+        "- **画面や画像**は S3 へ。キャッシュにあれば、その応答を返す。\n- **`/api/*`** は ALB へ。POST を許可し、API の経路ではキャッシュを無効にする。"
+      ],
+      "pitfalls": "API に必要な Cookie、ヘッダー、クエリはオリジンへ届くように設定する。たとえば、この申込では `Idempotency-Key` が必要。",
+      "links": [
+        {
+          "label": "キャッシュビヘイビアの設定（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html"
+        }
+      ]
+    },
+    {
+      "id": "aws-s3",
+      "title": "Amazon S3",
+      "summary": "HTML、JavaScript、画像をオブジェクトとして保存する。",
+      "subtitle": "申込画面のオリジン",
+      "here": "申込画面の公開は CloudFront に任せる。S3 バケットは非公開とし、オリジンアクセスコントロール（OAC）で CloudFront からの読み取りを許可する。",
+      "pitfalls": "OAC を使う場合は、S3 のウェブサイトエンドポイントではなく、バケットのオリジンを指定する。",
+      "links": [
+        {
+          "label": "S3 オリジンへのアクセスを制限する（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html"
+        }
+      ]
+    },
+    {
+      "id": "aws-nat",
+      "title": "NAT Gateway",
+      "summary": "プライベートサブネットから外部へ接続するとき、経路上で送信元アドレスを変換する。",
+      "subtitle": "外部 API への通信経路",
+      "here": "ワーカーから公開メール API へ向かう通信は、パブリックサブネットの NAT Gateway と VPC のインターネットゲートウェイを通る。",
+      "pitfalls": "HTTPS の接続先はメール API のまま。アドレス変換は HTTP の中身や外部 API の応答を変更しない。",
+      "links": [
+        {
+          "label": "NAT Gateway でプライベートサブネットから接続する（AWS）",
+          "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-scenarios.html"
+        }
+      ]
+    },
+    {
+      "id": "aws-scheduler",
+      "title": "Amazon EventBridge Scheduler",
+      "summary": "時刻や間隔を指定して、ECS の RunTask などの対象 API を呼び出す。",
+      "subtitle": "申込リクエストと独立した起動",
+      "here": [
+        "- **Scheduler** が 1 分ごとに通知タスクを起動する。\n- **通知タスク** が、送信できる時刻に達した Outbox の行だけを取得する。"
+      ],
+      "pitfalls": "タスクが重なることを考慮し、行を取得するときに同じ通知を同時に処理しないようにする。外部 API への再送でも同じ通知 ID を使う。",
+      "links": [
+        {
+          "label": "EventBridge Scheduler による ECS タスクの定期起動（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/tasks-scheduled-eventbridge-scheduler.html"
+        }
+      ]
+    },
+    {
+      "id": "aws-logs",
+      "title": "Amazon CloudWatch Logs",
+      "summary": "アプリケーションが出したログを集めて、後から検索できる。",
+      "subtitle": "通知 ID で配信の経過を調べる",
+      "here": "ECS の `awslogs` ドライバーがワーカーの標準出力を送る。通知 ID、試行回数、配信 API の応答コードを記録し、失敗を調べるときの手がかりにする。",
+      "pitfalls": "ステータス 202 が示すのは配信サービスによる受付。メールの到着を調べるには、配信側の記録も必要。",
+      "links": [
+        {
+          "label": "ECS から CloudWatch Logs にログを送る（AWS）",
+          "url": "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/using_awslogs.html"
+        }
+      ]
+    }
+  ]
+}

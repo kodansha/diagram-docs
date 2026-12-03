@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/system.schema.json",
+  "specVersion": 1,
+  "name": "申込APIの中（説明用の責務分割）",
+  "glossary": "glossary.json",
+  "layers": [
+    {
+      "id": "entry",
+      "label": "入口"
+    },
+    {
+      "id": "rules",
+      "label": "判断"
+    },
+    {
+      "id": "storage",
+      "label": "保存"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "route",
+      "label": "受付ハンドラ",
+      "tech": "入力と操作キー",
+      "icon": "code",
+      "layer": "entry",
+      "row": 0,
+      "terms": [
+        "idempotency"
+      ],
+      "group": "api"
+    },
+    {
+      "id": "policy",
+      "label": "受付ポリシー",
+      "tech": "規則を順に評価",
+      "icon": "function",
+      "layer": "rules",
+      "row": 0,
+      "terms": [
+        "reservation"
+      ],
+      "group": "api"
+    },
+    {
+      "id": "transaction",
+      "label": "席の確保",
+      "tech": "ロック後に再確認",
+      "icon": "lock",
+      "layer": "rules",
+      "row": 2,
+      "terms": [
+        "seat-lock"
+      ],
+      "group": "api"
+    },
+    {
+      "id": "repository",
+      "label": "保存処理",
+      "tech": "申込・結果・通知予定",
+      "icon": "database",
+      "layer": "storage",
+      "row": 1,
+      "terms": [
+        "outbox"
+      ],
+      "group": "api"
+    }
+  ],
+  "groups": [
+    {
+      "id": "api",
+      "label": "申込 API の責務",
+      "color": "0891B2"
+    }
+  ]
+}

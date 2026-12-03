@@ -1,0 +1,140 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "accept-offer",
+  "title": "案内を受けて参加確定",
+  "summary": "ミナトさんが案内の有効期限内に参加を確定する。案内中の1席を確定済みの1席へ移すので、残席の総数は変わらない。",
+  "steps": [
+    {
+      "from": "browser",
+      "to": "api",
+      "type": "request",
+      "label": "案内から参加するを押す",
+      "note": "リンクを開くだけでは確定しない。本人の画面で参加ボタンを押して確定する。",
+      "data": {
+        "start": "POST /api/reservations/res_minato/accept-offer",
+        "headers": {
+          "Idempotency-Key": "demo-minato-accept"
+        },
+        "body": {
+          "offerToken": "<demo-offer-token>"
+        }
+      },
+      "terms": [
+        "offer"
+      ],
+      "via": "http"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "イベントと案内を読み直す",
+      "note": "期限切れの自動処理も同じイベント行をロックする。先にロックした処理が状態を確定する。",
+      "data": {
+        "sql": "BEGIN;\nSELECT id FROM events WHERE id = 'evt_print' FOR UPDATE;\nSELECT status, offer_until FROM reservations WHERE id = 'res_minato';"
+      },
+      "terms": [
+        "seat-lock",
+        "offer"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "期限内の案内だった",
+      "note": "offeredで、現在時刻がoffer_untilより前であることを確認する。",
+      "data": {
+        "rows": [
+          {
+            "status": "offered",
+            "offerUntil": "2027-04-10T10:20:00+09:00"
+          }
+        ],
+        "clock": {
+          "now": "2027-04-10T10:12:00+09:00"
+        }
+      },
+      "terms": [
+        "offer"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "取り置きを確定席に移す",
+      "note": "heldを1減らしconfirmedを1増やす。確定通知をOutboxへ保存し、操作の結果とまとめてコミットする。",
+      "data": {
+        "sql": "UPDATE reservations SET status = 'confirmed' WHERE id = 'res_minato';\nUPDATE events SET held = held - 1, confirmed = confirmed + 1\nWHERE id = 'evt_print';\nINSERT INTO outbox (id, type, reservation_id)\nVALUES ('msg_confirm_minato', 'reservation.confirmed', 'res_minato');\nINSERT INTO request_results (participant_id, request_key, response) VALUES ($1, $2, $3);\nCOMMIT;",
+        "params": [
+          "person_minato",
+          "demo-minato-accept",
+          {
+            "id": "res_minato",
+            "status": "confirmed"
+          }
+        ]
+      },
+      "terms": [
+        "offer",
+        "outbox",
+        "idempotency"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "残席0のまま参加確定",
+      "note": "案内中の席が確定に変わっただけなので、定員は増えない。",
+      "data": {
+        "result": {
+          "confirmed": 12,
+          "held": 0,
+          "remaining": 0
+        }
+      },
+      "terms": [
+        "seat-lock"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "browser",
+      "type": "response",
+      "label": "チケットを返す",
+      "note": "これで当日の受付に使える。",
+      "data": {
+        "start": "HTTP/1.1 200 OK",
+        "body": {
+          "id": "res_minato",
+          "status": "confirmed",
+          "ticket": "TSD-DEMO-MINATO"
+        }
+      },
+      "terms": [
+        "check-in"
+      ]
+    },
+    {
+      "from": "browser",
+      "to": "browser",
+      "type": "internal",
+      "label": "確定チケットに切り替える",
+      "note": "案内期限のカウントダウンを消し、参加確定を表示する。",
+      "data": {
+        "ui": {
+          "status": "参加確定",
+          "ticket": "TSD-DEMO-MINATO"
+        }
+      },
+      "terms": [
+        "reservation"
+      ],
+      "via": "in-function"
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/system.schema.json",
+  "specVersion": 1,
+  "name": "つどいのAWS構成",
+  "glossary": "glossary.json",
+  "icons": {
+    "aws-cloud": {
+      "src": "./icons/aws/AWS-Cloud_32.svg"
+    },
+    "aws-vpc": {
+      "src": "./icons/aws/Virtual-private-cloud-VPC_32.svg"
+    },
+    "aws-public-subnet": {
+      "src": "./icons/aws/Public-subnet_32.svg"
+    },
+    "aws-private-subnet": {
+      "src": "./icons/aws/Private-subnet_32.svg"
+    },
+    "aws-alb": {
+      "src": "./icons/aws/Res_Elastic-Load-Balancing_Application-Load-Balancer_48.svg"
+    },
+    "aws-ecs": {
+      "src": "./icons/aws/Arch_Amazon-Elastic-Container-Service_48.svg"
+    },
+    "aws-rds": {
+      "src": "./icons/aws/Arch_Amazon-RDS_48.svg"
+    },
+    "aws-cloudfront": {
+      "src": "./icons/aws/Arch_Amazon-CloudFront_48.svg"
+    },
+    "aws-s3": {
+      "src": "./icons/aws/Arch_Amazon-Simple-Storage-Service_48.svg"
+    },
+    "aws-nat": {
+      "src": "./icons/aws/Res_Amazon-VPC_NAT-Gateway_48.svg"
+    },
+    "aws-scheduler": {
+      "src": "./icons/aws/Res_Amazon-EventBridge_Scheduler_48.svg"
+    },
+    "aws-logs": {
+      "src": "./icons/aws/Res_Amazon-CloudWatch_Logs_48.svg"
+    }
+  },
+  "layers": [
+    {
+      "id": "external",
+      "label": "AWS の外"
+    },
+    {
+      "id": "network",
+      "label": "通信の入口と出口"
+    },
+    {
+      "id": "app",
+      "label": "配信・申込・ログ"
+    },
+    {
+      "id": "backend",
+      "label": "保存と非同期処理"
+    }
+  ],
+  "groups": [
+    {
+      "id": "aws",
+      "label": "AWS Cloud",
+      "icon": "aws-cloud",
+      "color": "3E73BD"
+    },
+    {
+      "id": "vpc",
+      "label": "Amazon VPC · 東京リージョン",
+      "icon": "aws-vpc",
+      "color": "248814",
+      "parent": "aws"
+    },
+    {
+      "id": "public",
+      "label": "パブリックサブネット",
+      "color": "7AA116",
+      "style": "dashed",
+      "parent": "vpc",
+      "icon": "aws-public-subnet"
+    },
+    {
+      "id": "private",
+      "label": "プライベートサブネット",
+      "color": "00A4A6",
+      "style": "dashed",
+      "parent": "vpc",
+      "icon": "aws-private-subnet"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "browser",
+      "label": "ブラウザ",
+      "tech": "イベント参加者",
+      "icon": "browser",
+      "color": "475569",
+      "layer": "external",
+      "row": 0,
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "id": "cdn",
+      "label": "CloudFront",
+      "tech": "画面と API の入口",
+      "icon": "aws-cloudfront",
+      "layer": "network",
+      "row": 0,
+      "group": "aws",
+      "terms": [
+        "aws-cloudfront"
+      ]
+    },
+    {
+      "id": "static",
+      "label": "Amazon S3",
+      "tech": "HTML・JS・画像",
+      "icon": "aws-s3",
+      "layer": "app",
+      "row": 0,
+      "group": "aws",
+      "terms": [
+        "aws-s3"
+      ]
+    },
+    {
+      "id": "alb",
+      "label": "ALB",
+      "tech": "CloudFront の API オリジン",
+      "icon": "aws-alb",
+      "layer": "network",
+      "row": 1,
+      "group": "public",
+      "terms": [
+        "aws-alb"
+      ]
+    },
+    {
+      "id": "api",
+      "label": "申込 API",
+      "tech": "Amazon ECS on Fargate",
+      "icon": "aws-ecs",
+      "layer": "app",
+      "row": 1,
+      "group": "private",
+      "terms": [
+        "aws-fargate"
+      ]
+    },
+    {
+      "id": "db",
+      "label": "Amazon RDS",
+      "tech": "PostgreSQL · Multi-AZ",
+      "icon": "aws-rds",
+      "layer": "backend",
+      "row": 1,
+      "group": "private",
+      "terms": [
+        "aws-rds",
+        "seat-lock"
+      ]
+    },
+    {
+      "id": "mail",
+      "label": "メール配信 API",
+      "tech": "外部サービス（架空）",
+      "icon": "mail",
+      "color": "0C766E",
+      "layer": "external",
+      "row": 2,
+      "terms": [
+        "retry"
+      ]
+    },
+    {
+      "id": "nat",
+      "label": "NAT Gateway",
+      "tech": "外部 API への出口",
+      "icon": "aws-nat",
+      "layer": "network",
+      "row": 2,
+      "group": "public",
+      "terms": [
+        "aws-nat"
+      ]
+    },
+    {
+      "id": "worker",
+      "label": "通知ワーカー",
+      "tech": "ECS の定期タスク",
+      "icon": "aws-ecs",
+      "layer": "backend",
+      "row": 2,
+      "group": "private",
+      "terms": [
+        "aws-fargate",
+        "outbox"
+      ]
+    },
+    {
+      "id": "logs",
+      "label": "CloudWatch Logs",
+      "tech": "配信結果のログ",
+      "icon": "aws-logs",
+      "layer": "app",
+      "row": 3,
+      "group": "aws",
+      "terms": [
+        "aws-logs"
+      ]
+    },
+    {
+      "id": "scheduler",
+      "label": "EventBridge Scheduler",
+      "tech": "1 分ごとに起動",
+      "icon": "aws-scheduler",
+      "layer": "backend",
+      "row": 3,
+      "group": "aws",
+      "terms": [
+        "aws-scheduler"
+      ]
+    }
+  ]
+}

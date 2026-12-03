@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flow-player:decision:1",
+  "title": "flow-player decision",
+  "description": "上から順に見て、最初に当てはまった規則で決まる判定（リクエストの振り分けなど）。cases は具体例で、選ぶとどの規則を通ってどこで決まるかを見せる。",
+  "type": "object",
+  "required": ["specVersion", "kind", "id", "title", "inputs", "rules", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "specVersion": { "const": 1 },
+    "kind": { "const": "decision" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string" },
+    "code": { "type": "string", "description": "判定を実装しているコードのパス（リポジトリのルートから）。" },
+    "glossary": { "type": "string", "description": "用語集へのパス。このファイルからの相対パス。rules[].terms の id をここで引く。" },
+    "resultLabels": {
+      "type": "object", "additionalProperties": false,
+      "description": "結果の欄の見出し。既定は uri: 書き換えたパス、status: 応答、value: 結果。",
+      "properties": { "uri": { "type": "string" }, "status": { "type": "string" }, "value": { "type": "string" } }
+    },
+    "inputsTitle": { "type": "string", "description": "入力の欄の見出し。何の値かを書く。例: 関数に入ってくるもの" },
+    "inputs": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["key", "label"], "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "description": "何の値で、どこから来るか。" },
+          "term": { "type": "string", "description": "この値を説明する用語集の id。" },
+          "sample": {
+            "type": "object", "required": ["title", "parts"], "additionalProperties": false,
+            "description": "値の本当の形（デコードした JWT など）の見本。parts の中で \"{{項目}}\" とだけ書いた文字列は、例の値のその項目に置き換わる（values があればそれで引く）。例に無い項目は外す。",
+            "properties": {
+              "title": { "type": "string", "minLength": 1, "description": "折り畳んだときの見出し。短く。" },
+              "note": { "type": "string", "description": "開いたときに見本の上に出す説明。" },
+              "parts": { "type": "object", "additionalProperties": { "type": ["object", "string"] } },
+              "values": { "type": "object", "additionalProperties": { "type": "object" } }
+            }
+          },
+          "values": {
+            "type": "array",
+            "description": "値の読み方。match が当てはまる最初のものを出す。match: null は値が無いとき、オブジェクトは同じ値のフィールドをすべて持つとき。",
+            "items": {
+              "type": "object", "required": ["match", "note"], "additionalProperties": false,
+              "properties": { "match": { "type": ["object", "null"] }, "note": { "type": "string", "minLength": 1 } }
+            }
+          }
+        }
+      }
+    },
+    "rules": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "when", "then", "outcome"], "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "when": { "type": "string", "minLength": 1, "description": "条件。`コード` はコードとして描く。" },
+          "then": { "type": "string", "minLength": 1, "description": "当てはまったときに起きること。短く。" },
+          "outcome": { "enum": ["reject", "redirect", "pass", "rewrite", "error"], "description": "reject: 断る（4xx）、redirect: 転送、pass: そのまま通す、rewrite: 書き換えて先へ、error: こちら側の問題（5xx）。" },
+          "why": { "type": "string", "description": "この規則がある理由、またはこの順番にある理由。" },
+          "terms": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "cases": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "label", "input", "rule", "expect"], "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "label": { "type": "string", "minLength": 1 },
+          "input": { "type": "object" },
+          "rule": { "type": "string", "description": "この例を決める規則の id。" },
+          "expect": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "uri": { "type": "string", "description": "書き換えたパス（書き換え・通す）。" },
+              "status": { "type": "integer", "description": "応答のステータス。" },
+              "code": { "type": "string", "description": "エラーの名前（例: TOKEN_EXPIRED）。" },
+              "location": { "type": "string", "description": "転送先。" },
+              "value": { "type": "string", "description": "通したときに何が起きるかを言葉で。" },
+              "data": { "type": "object", "description": "出てくるものの一部。そのまま見せる。" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

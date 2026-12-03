@@ -1,0 +1,275 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system-aws.json",
+  "id": "aws-reservation",
+  "title": "AWS上で申込と通知を追う",
+  "summary": "画面配信、参加確定、確認メール。三つの経路を一枚の AWS 構成図で追い、HTTP・SQL・ログの例を開ける。",
+  "steps": [
+    {
+      "from": "browser",
+      "to": "cdn",
+      "type": "request",
+      "label": "申込ページを開く",
+      "note": "参加者が CloudFront の公開 HTTPS エンドポイントを開く。",
+      "via": "HTTPS",
+      "terms": [
+        "aws-cloudfront"
+      ],
+      "data": {
+        "start": "GET https://tsudoi.example/events/evt_print"
+      }
+    },
+    {
+      "from": "cdn",
+      "to": "static",
+      "type": "request",
+      "label": "画面ファイルを取得",
+      "note": "キャッシュにない画面を非公開の S3 バケットから取得する。静的画面と /api/* は別のオリジンに振り分ける。",
+      "via": "HTTPS",
+      "terms": [
+        "aws-cloudfront",
+        "aws-s3"
+      ]
+    },
+    {
+      "from": "static",
+      "to": "cdn",
+      "type": "response",
+      "label": "HTML を返す",
+      "note": "S3 がイベント申込画面の HTML を返す。ブラウザは画面が読み込む JavaScript や画像も同様に取得できる。",
+      "data": {
+        "start": "HTTP/1.1 200 OK",
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8"
+        }
+      }
+    },
+    {
+      "from": "cdn",
+      "to": "browser",
+      "type": "response",
+      "label": "申込画面を表示",
+      "note": "CloudFront の応答を受け、ブラウザにフォームが表示される。"
+    },
+    {
+      "from": "browser",
+      "to": "cdn",
+      "type": "request",
+      "via": "HTTPS",
+      "label": "イベントに申し込む",
+      "note": "申込フォームの送信は、静的画面と同じドメインの /api/ に届く。",
+      "data": {
+        "start": "POST https://tsudoi.example/api/events/evt_print/reservations",
+        "body": {
+          "participantId": "person_aoi",
+          "waitlist": true
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "demo-aoi-01"
+        }
+      }
+    },
+    {
+      "from": "cdn",
+      "to": "alb",
+      "type": "request",
+      "label": "申込を ALB へ転送",
+      "note": "CloudFront は /api/* のリクエストを HTTPS で ALB へ送る。申込 API 用の経路ではキャッシュを無効にする。",
+      "via": "HTTPS",
+      "terms": [
+        "aws-cloudfront",
+        "aws-alb"
+      ]
+    },
+    {
+      "from": "alb",
+      "to": "api",
+      "type": "request",
+      "via": "HTTP",
+      "label": "申込 API に転送",
+      "note": "ALB がプライベートサブネットにある ECS の正常なタスクに転送する。",
+      "terms": [
+        "aws-fargate"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "申込と通知予定を保存",
+      "note": "同じ DB トランザクションで、参加確定と Outbox の通知予定を保存する。",
+      "terms": [
+        "aws-rds",
+        "outbox"
+      ],
+      "data": {
+        "sql": "BEGIN;\nINSERT INTO reservations (id, status) VALUES ($1, 'confirmed');\nINSERT INTO outbox (id, type, reservation_id)\nVALUES ($2, 'reservation.confirmed', $1);\nCOMMIT;",
+        "params": [
+          "res_aoi",
+          "msg_aoi"
+        ]
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "コミット完了",
+      "note": "DB への保存が完了し、参加が確定した。",
+      "data": {
+        "result": {
+          "committed": true,
+          "reservationId": "res_aoi",
+          "outboxId": "msg_aoi"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "alb",
+      "type": "response",
+      "label": "201 Created",
+      "note": "通知の送信を待たず、参加確定を返す。",
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "body": {
+          "id": "res_aoi",
+          "status": "confirmed",
+          "notification": "queued"
+        }
+      }
+    },
+    {
+      "from": "alb",
+      "to": "cdn",
+      "type": "response",
+      "label": "201 を中継",
+      "note": "ALB が申込 API の応答を CloudFront へ返す。"
+    },
+    {
+      "from": "cdn",
+      "to": "browser",
+      "type": "response",
+      "label": "参加確定を表示",
+      "note": "ブラウザに参加確定が返る。"
+    },
+    {
+      "from": "scheduler",
+      "to": "worker",
+      "type": "async",
+      "label": "通知タスクを起動",
+      "note": "EventBridge Scheduler が毎分 ECS の RunTask を呼ぶ。起動したタスクが通知予定を取りに行く。この再生では、申込の応答後に起動した回を示す。",
+      "via": "aws-api",
+      "terms": [
+        "aws-scheduler",
+        "aws-fargate"
+      ],
+      "data": {
+        "start": "ECS RunTask",
+        "task": {
+          "taskDefinition": "tsudoi-notification-worker",
+          "launchType": "FARGATE",
+          "count": 1
+        }
+      }
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "未送信の通知を探す",
+      "note": "起動したワーカーが、未送信かつ送信可能時刻に達した Outbox の行を DB から探す。再試行待ちの行も対象になる。",
+      "terms": [
+        "outbox"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "worker",
+      "type": "response",
+      "label": "通知予定を渡す",
+      "note": "コミット済みの未送信行をワーカーが取得する。図では API の応答後に取り出した一例を示す。"
+    },
+    {
+      "from": "worker",
+      "to": "nat",
+      "type": "request",
+      "label": "外への通信を開始",
+      "note": "ワーカーが公開メール API への HTTPS 接続を始める。パブリックサブネットの NAT Gateway は送信元アドレスを変換する。",
+      "via": "HTTPS",
+      "terms": [
+        "aws-nat"
+      ]
+    },
+    {
+      "from": "nat",
+      "to": "mail",
+      "type": "request",
+      "via": "HTTPS",
+      "label": "確認メールを送る",
+      "note": "外部の配信 API にワーカーのリクエストが届く。NAT Gateway は経路上でアドレスを変換し、HTTPS の接続先は配信 API のまま。",
+      "terms": [
+        "aws-nat",
+        "retry"
+      ],
+      "data": {
+        "start": "POST https://mail.tsudoi.example/messages",
+        "headers": {
+          "Idempotency-Key": "msg_aoi"
+        },
+        "body": {
+          "to": "aoi@example.com",
+          "template": "reservation-confirmed"
+        }
+      }
+    },
+    {
+      "from": "mail",
+      "to": "nat",
+      "type": "response",
+      "label": "202 Accepted",
+      "note": "配信サービスが送信依頼を受け付け、同じ接続で応答を返す。"
+    },
+    {
+      "from": "nat",
+      "to": "worker",
+      "type": "response",
+      "label": "202 がワーカーに届く",
+      "note": "NAT Gateway を経由して、外部の配信 API からワーカーの接続へ応答が戻る。",
+      "terms": [
+        "aws-nat"
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "通知だけを送信済みにする",
+      "note": "Outbox に送信結果を記録する。すでに確定している申込の状態は変えない。"
+    },
+    {
+      "from": "worker",
+      "to": "logs",
+      "type": "async",
+      "label": "送信結果をログへ",
+      "note": "ワーカーの標準出力を ECS の awslogs ドライバーが CloudWatch Logs に送る。このログで、どの通知が配信サービスに受理されたかを調べられる。",
+      "via": "ログ",
+      "terms": [
+        "aws-logs"
+      ],
+      "data": {
+        "event": {
+          "event": "notification.accepted",
+          "outboxId": "msg_aoi",
+          "statusCode": 202,
+          "attempt": 1
+        }
+      }
+    }
+  ]
+}

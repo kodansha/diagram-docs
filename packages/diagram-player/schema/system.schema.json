@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flow-player:system:1",
+  "title": "flow-player system",
+  "description": "システムの構成（列とノード）。そのシステムの全フローで共有する。ファイル名は通常 system.json。",
+  "type": "object",
+  "required": [
+    "specVersion",
+    "name",
+    "layers",
+    "nodes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "specVersion": {
+      "const": 1,
+      "description": "この形式のバージョン。現在は 1。"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "システム名。図のアクセシブルな名前に使う。"
+    },
+    "layers": {
+      "type": "array",
+      "minItems": 1,
+      "description": "図の列（左から右）。例: client, frontend, backend, data, external。",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "nodes[].layer から参照する id。"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "列の見出し。例: BACKEND"
+          },
+          "icon": {
+            "type": "string",
+            "description": "見出しの前に出すアイコン名（nodes[].icon と同じ名前）。列の中身が1つのサービスのときに向く。"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^[0-9A-Fa-f]{6}$",
+            "description": "見出しのアイコンの色（# なし）。省略するとアイコンの色、それも無ければ見出しの文字色。"
+          }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "図の箱。サービス、DB、外部APIなど。",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "layer",
+          "row"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "フローの steps[].from / to から参照する id。"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "箱の1行目。例: API"
+          },
+          "tech": {
+            "type": "string",
+            "description": "箱の2行目。技術スタックや役割。例: Hono / Node 22"
+          },
+          "icon": {
+            "type": "string",
+            "description": "アイコン名。組み込み: stripe, nextdotjs, hono, postgresql, redis, browser, worker, mail, user, server（製品・汎用）と cdn, bucket, database, function, key, network, clock, chat, lock, code, tag, cloud（クラウドの汎用）。ほかは icons で追加。"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^[0-9A-Fa-f]{6}$",
+            "description": "アイコンと下地の色（# なし）。アイコンの色より優先する。汎用アイコンに製品の色を付けるときに使う（例: Lambda なら ED7100）。"
+          },
+          "group": {
+            "type": "string",
+            "description": "属する枠の id（groups[].id）。"
+          },
+          "layer": {
+            "type": "string",
+            "description": "置く列の id（layers[].id）。"
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "列の中の行（0 が一番上）。同じ列・同じ行に2つ置けない。"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "用語集（glossary）の用語 id。解説の欄から引けるようになる。"
+          }
+        }
+      }
+    },
+    "icons": {
+      "type": "object",
+      "description": "プロジェクト独自のアイコン。キーがアイコン名。組み込みと同じ名前なら上書きする。",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "24×24 の SVG path データ。"
+          },
+          "src": {
+            "type": "string",
+            "minLength": 1,
+            "description": "path の代わりに画像ファイル（SVG・PNG）を使う。system.json からの相対パス。AWS の公式アイコンのように背景付きのものは、そのまま描く（色の下地を付けない）。"
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^[0-9A-Fa-f]{6}$",
+            "description": "ブランドカラー（# なし）。省略すると文字色で描く。"
+          },
+          "evenodd": {
+            "type": "boolean",
+            "description": "fill-rule を evenodd にする。"
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "path"
+            ]
+          },
+          {
+            "required": [
+              "src"
+            ]
+          }
+        ],
+        "description": "path（24×24 の SVG パス）か src（画像ファイル）のどちらかを書く。"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "description": "関連するノードを囲む枠（例: AWS、CloudFront）。parent で入れ子にできる。groups を書くと、列の帯と見出しは描かず、列はノードの横位置を決めるだけになる。",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "nodes[].group と groups[].parent から参照する id。"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "description": "枠の左上に出す名前。"
+          },
+          "icon": {
+            "type": "string",
+            "description": "名前の前に出すアイコン名。"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^[0-9A-Fa-f]{6}$",
+            "description": "枠と名前の色（# なし）。黒に近い色（AWS の 232F3E など）は文字色で描くので、ダークモードでも見える。"
+          },
+          "style": {
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted"
+            ],
+            "description": "枠の線。AWS の構成図では AWS Cloud が solid、Region が dotted、汎用の枠が dashed。省略は solid。"
+          },
+          "parent": {
+            "type": "string",
+            "description": "外側の枠の id。"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "用語集（glossary）の用語 id。解説の欄から引けるようになる。"
+          }
+        }
+      }
+    },
+    "glossary": {
+      "type": "string",
+      "description": "用語集のファイル（glossary.json）へのパス。この system.json からの相対パス。"
+    }
+  }
+}

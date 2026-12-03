@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flow-player:flow:1",
+  "title": "flow-player flow",
+  "description": "1つの処理の流れ（ログイン、注文確定など）。steps を上から順に再生する。",
+  "type": "object",
+  "required": [
+    "specVersion",
+    "system",
+    "id",
+    "title",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "specVersion": {
+      "const": 1,
+      "description": "この形式のバージョン。現在は 1。"
+    },
+    "system": {
+      "type": "string",
+      "minLength": 1,
+      "description": "system.json へのパス。このフローファイルからの相対パス。例: ../system.json"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "フローの id。URL の #id やタブの切り替えに使う。"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "タブに出す名前。例: 注文確定"
+    },
+    "summary": {
+      "type": "string",
+      "description": "このフロー全体を1〜2文で。"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "type",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "送り元ノードの id。"
+        },
+        "to": {
+          "type": "string",
+          "description": "送り先ノードの id。internal のときは from と同じ。"
+        },
+        "type": {
+          "enum": [
+            "request",
+            "response",
+            "async",
+            "internal"
+          ],
+          "description": "request: 呼び出し / response: 戻り値 / async: キューやイベント経由 / internal: ノード内の処理（from と to が同じ）"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "線の上に出す短いラベル。例: POST /orders"
+        },
+        "via": {
+          "type": "string",
+          "minLength": 1,
+          "description": "通り道・手段の札（線の色とは別に、短い札で出す）。決まった値: http（HTTP）, aws-api（AWS API）, in-function（関数内）, external-api（外部 API）, dns（DNS）, event（イベント）, manual（人の作業）。ほかの文字列はそのまま札に出す。レスポンスには普通は書かない。",
+          "examples": [
+            "http",
+            "aws-api",
+            "in-function",
+            "external-api",
+            "dns",
+            "event",
+            "manual"
+          ]
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "このステップで読むとよい用語の id（system.json の glossary）。"
+        },
+        "note": {
+          "type": "string",
+          "description": "このステップで何が起きるかの説明。なぜそうするのかも書くとよい。"
+        },
+        "data": {
+          "type": "object",
+          "description": "通信内容。start が1行目、それ以外のキーはタブになる。よく使うキー: headers, body, query, sql, params, rows, command, reply, code, result, job, event。人の操作のステップなら ui（画面で何を押すか）と cli（同じことをするコマンド）。",
+          "properties": {
+            "start": {
+              "type": "string",
+              "description": "リクエスト行かステータス行。例: POST /orders / HTTP/1.1 201 Created"
+            },
+            "headers": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "sql": {
+              "type": "string"
+            },
+            "command": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

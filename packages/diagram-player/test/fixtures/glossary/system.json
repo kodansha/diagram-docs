@@ -1,0 +1,7 @@
+{
+  "specVersion": 1,
+  "name": "glossary fixture",
+  "glossary": "./glossary.json",
+  "layers": [{ "id": "a", "label": "A" }],
+  "nodes": [{ "id": "x", "label": "x", "layer": "a", "row": 0, "terms": ["cdn"] }]
+}

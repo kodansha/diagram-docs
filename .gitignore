@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.js.map
+.DS_Store
+# scripts/readme-video.mjs の SCENES=... で書く確かめ用の動画
+docs/readme/demo-partial.mp4

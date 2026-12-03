@@ -1,0 +1,210 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "waitlist-offer",
+  "title": "キャンセル → 次の人へ案内",
+  "summary": "アオイさんがキャンセルすると、待ち順1番のミナトさんへ20分間の参加枠を取り置く。席を一般募集に戻す前に、待っていた人へ渡す。",
+  "steps": [
+    {
+      "from": "browser",
+      "to": "api",
+      "type": "request",
+      "label": "確定済みの申込を取消",
+      "note": "アオイさんがマイチケットから取り消す。",
+      "data": {
+        "start": "POST /api/reservations/res_aoi/cancel",
+        "headers": {
+          "Idempotency-Key": "demo-aoi-cancel"
+        },
+        "body": {
+          "participantId": "person_aoi"
+        }
+      },
+      "terms": [
+        "reservation"
+      ],
+      "via": "http"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "取消と繰り上げを一つの取引に",
+      "note": "イベント行をロックし、本人の申込をconfirmed→cancelledにする。確定数を1減らし、最も早いwaitingを選ぶ。",
+      "data": {
+        "sql": "BEGIN;\nSELECT id FROM events WHERE id = 'evt_print' FOR UPDATE;\nUPDATE reservations SET status = 'cancelled'\nWHERE id = 'res_aoi' AND status = 'confirmed';\nUPDATE events SET confirmed = confirmed - 1 WHERE id = 'evt_print';\nSELECT id FROM reservations WHERE event_id = 'evt_print'\nAND status = 'waiting' ORDER BY position LIMIT 1;"
+      },
+      "terms": [
+        "seat-lock",
+        "offer"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "ミナトさんが待っていた",
+      "note": "待ち順の先頭はres_minato。ここでは席を解放したままコミットしない。",
+      "data": {
+        "rows": [
+          {
+            "id": "res_minato",
+            "position": 1
+          }
+        ],
+        "result": {
+          "confirmed": 11,
+          "held": 0
+        }
+      },
+      "terms": [
+        "offer"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "20分間の案内枠を取り置く",
+      "note": "waiting→offeredへ進め、heldを1増やす。一般申込からはこの席を空きとして扱わない。通知も同じ取引で残す。",
+      "data": {
+        "sql": "UPDATE reservations SET status = 'offered',\n  offer_until = now() + interval '20 minutes' WHERE id = 'res_minato';\nUPDATE events SET held = held + 1 WHERE id = 'evt_print';\nINSERT INTO outbox (id, type, reservation_id)\nVALUES ('msg_offer_01', 'reservation.offered', 'res_minato');\nCOMMIT;",
+        "result": {
+          "confirmed": 11,
+          "held": 1,
+          "remaining": 0
+        }
+      },
+      "terms": [
+        "offer",
+        "outbox"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "browser",
+      "type": "response",
+      "label": "取消完了を返す",
+      "note": "アオイさんには自分の取消結果だけを返す。待っている人の個人情報は返さない。",
+      "data": {
+        "start": "HTTP/1.1 200 OK",
+        "body": {
+          "id": "res_aoi",
+          "status": "cancelled"
+        }
+      },
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "from": "queue",
+      "to": "worker",
+      "type": "async",
+      "label": "案内メールの仕事を受け取る",
+      "note": "Outboxの未送信行をワーカーが取得する。",
+      "data": {
+        "job": {
+          "id": "msg_offer_01",
+          "type": "reservation.offered",
+          "attempt": 1
+        }
+      },
+      "terms": [
+        "outbox"
+      ],
+      "via": "event"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "type": "request",
+      "label": "案内期限を読み直す",
+      "note": "配送が遅れた場合、すでにexpiredやconfirmedなら古い案内を送らず終了する。",
+      "data": {
+        "sql": "SELECT status, offer_until FROM reservations WHERE id = $1;",
+        "params": [
+          "res_minato"
+        ]
+      },
+      "terms": [
+        "offer"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "worker",
+      "type": "response",
+      "label": "案内はまだ有効",
+      "note": "残り時間のあるofferedであることを確認した。",
+      "data": {
+        "rows": [
+          {
+            "status": "offered",
+            "offerUntil": "2027-04-10T10:20:00+09:00"
+          }
+        ]
+      },
+      "terms": [
+        "offer"
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "mail",
+      "type": "request",
+      "label": "参加できることを知らせる",
+      "note": "実在しない配信サービスへの例。メッセージIDを再送時にも使い、同じメールを重複配信しない契約としている。",
+      "data": {
+        "start": "POST https://mail.tsudoi.example/messages",
+        "headers": {
+          "Idempotency-Key": "msg_offer_01"
+        },
+        "body": {
+          "to": "minato@example.com",
+          "subject": "版画ワークショップに空きが出ました",
+          "acceptUrl": "https://tsudoi.example/offers/demo-offer-token",
+          "expiresAt": "2027-04-10T10:20:00+09:00"
+        }
+      },
+      "terms": [
+        "offer",
+        "retry"
+      ],
+      "via": "external-api"
+    },
+    {
+      "from": "mail",
+      "to": "worker",
+      "type": "response",
+      "label": "配信を受け付けた",
+      "note": "配信サービスの受理と、受信者がメールを読んだことは別。",
+      "data": {
+        "start": "HTTP/1.1 202 Accepted",
+        "body": {
+          "messageId": "mail_demo_01"
+        }
+      },
+      "terms": [
+        "retry"
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "type": "request",
+      "label": "配送済みとして記録",
+      "note": "送信済みのOutbox行に日時を記録する。",
+      "data": {
+        "sql": "UPDATE outbox SET sent_at = now() WHERE id = $1;",
+        "params": [
+          "msg_offer_01"
+        ]
+      },
+      "terms": [
+        "outbox"
+      ]
+    }
+  ]
+}

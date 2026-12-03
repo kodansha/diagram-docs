@@ -1,0 +1,338 @@
+/* Documentation site. One soft gothic throughout (Inter for Latin, Noto Sans JP for Japanese), ink on
+   paper with one clear blue accent; callouts marked by a thin rule in their kind's color. Product colors (AWS etc.) stay inside diagrams. */
+:root {
+  --bg: #FFFFFF; --panel: #F5F6F7; --sunk: #EFF1F3; --fg: #0F172A; --fg2: #3F4B5C; --muted: #6B7789; --line: #E6E9EE; --line2: #D3D8DF;
+  --accent: #2563EB; --accent-soft: #EFF4FF;
+  /* The site's own colors for its name and the menu button (brandColors in the config). Without them, the link color. */
+  --brand-1: var(--accent); --brand-2: var(--brand-1); --brand-3: var(--brand-2);
+  --rule: #2563EB; --why: #7C3AED; --caution: #EA580C; --measured: #059669; --note: #64748B;
+  --shadow: 0 1px 2px rgb(17 24 39 / .04), 0 8px 24px rgb(17 24 39 / .06);
+  --side-w: 264px; --toc-w: 232px;
+  --font: "Inter", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", system-ui, sans-serif;
+  --display: var(--font);
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181D; --panel: #191E24; --sunk: #1E242B; --fg: #E4E8EC; --fg2: #C2C9D1; --muted: #8C96A1; --line: #272E36; --line2: #343C46;
+    --accent: #6EA0FF; --accent-soft: #172440;
+    --rule: #6EA0FF; --why: #B392FF; --caution: #FF9A4D; --measured: #34D399; --note: #94A3B8;
+    --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .35);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box }
+html { scroll-padding-top: 76px; -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--fg2); font: 16px/1.9 var(--font); letter-spacing: .01em; -webkit-font-smoothing: antialiased }
+a { color: var(--accent); text-underline-offset: 3px }
+code, pre, kbd { font-family: var(--mono) }
+
+/* ---- top bar ---- */
+.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 24px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line) }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); font-weight: 600; font-size: 15px; text-decoration: none; letter-spacing: .02em }
+.brand-mark { width: 28px; height: 28px; display: block }
+/* Same as the admin app's header: the name in the mark's sky → teal. */
+.brand-name { font-size: 17px; font-weight: 700; letter-spacing: -.01em; background: linear-gradient(135deg, var(--brand-1), var(--brand-2) 55%, var(--brand-3)); -webkit-background-clip: text; background-clip: text; color: transparent }
+.brand-sub { font-size: 14px; font-weight: 600; color: var(--fg2) }
+/* Drawn with three bars, not the ☰ glyph: the glyph's size and position follow the font and line height and got
+   clipped. Sits at the right edge; the bars cross into an × while the menu is open. */
+.menu-btn { display: none; position: relative; margin-left: auto; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; cursor: pointer;
+  background: color-mix(in srgb, var(--brand-1) 14%, transparent); color: color-mix(in srgb, var(--brand-1) 70%, var(--fg)) }
+.menu-btn span { position: absolute; left: 11px; width: 18px; height: 2px; border-radius: 2px; background: currentColor;
+  transition: transform .28s cubic-bezier(.4, 0, .2, 1), opacity .2s, top .28s }
+.menu-btn span:nth-child(1) { top: 13px }
+.menu-btn span:nth-child(2) { top: 19px }
+.menu-btn span:nth-child(3) { top: 25px }
+.menu-open .menu-btn span:nth-child(1) { top: 19px; transform: rotate(45deg) }
+.menu-open .menu-btn span:nth-child(2) { opacity: 0 }
+.menu-open .menu-btn span:nth-child(3) { top: 19px; transform: rotate(-45deg) }
+.menu-btn:hover { background: color-mix(in srgb, var(--brand-1) 22%, transparent) }
+@media (prefers-reduced-motion: reduce) { .menu-btn span { transition: none } }
+
+/* Search box: at the right of the header (left of the menu button on narrow screens); results drop down under it. */
+.search { position: relative; margin-left: auto; flex: 0 1 300px; min-width: 0; display: flex; align-items: center }
+.search[hidden] { display: none }
+.search + .menu-btn { margin-left: 0 }
+.search-icon { position: absolute; left: 11px; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; pointer-events: none }
+.search-input { width: 100%; height: 38px; padding: 0 34px 0 34px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); color: var(--fg);
+  font: 14px/1 var(--font); letter-spacing: .01em; outline: none; -webkit-appearance: none; appearance: none }
+.search-input::placeholder { color: var(--muted) }
+.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent) }
+.search-input::-webkit-search-cancel-button { display: none }
+.search-key { position: absolute; right: 9px; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--line2); color: var(--muted); background: var(--panel); pointer-events: none }
+.search:focus-within .search-key { display: none }
+.search-panel { position: absolute; top: calc(100% + 8px); right: 0; width: min(520px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow: auto;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px }
+.search-status { margin: 4px 10px 6px; font-size: 12px; color: var(--muted) }
+.search-results { list-style: none; margin: 0; padding: 0 }
+.search-results a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 12px; border-radius: 10px; text-decoration: none; color: var(--fg2); line-height: 1.55 }
+.search-results a[aria-selected="true"], .search-results a:hover { background: var(--accent-soft) }
+.search-where { font-size: 14px; font-weight: 600; color: var(--fg); overflow-wrap: anywhere }
+.search-heading { font-weight: 500; color: var(--fg2) }
+.search-heading::before { content: "›"; margin: 0 6px; color: var(--muted) }
+.search-group { font-size: 11.5px; color: var(--muted); white-space: nowrap; align-self: start; padding-top: 2px }
+.search-snippet { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere }
+.search-results mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 1px }
+
+/* ---- layout ---- */
+.layout { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: calc(100vh - 60px) }
+.side { position: sticky; top: 60px; align-self: start; height: calc(100vh - 60px); overflow: auto; padding: 28px 18px 40px 24px;
+  background: var(--panel); border-right: 1px solid var(--line) }
+.side-group { margin: 22px 10px 6px; font-size: 12.5px; color: var(--muted) }
+.side-group:first-child { margin-top: 0 }
+.side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px }
+.side a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--fg2); text-decoration: none; font-size: 14px; line-height: 1.5 }
+.side a:hover { background: var(--sunk); color: var(--fg) }
+.side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600 }
+/* A folder's top page: its pages fold away under it. The toggle sits at the end so the titles stay aligned. */
+.side-row { display: flex; align-items: center; gap: 2px }
+.side-row a { flex: 1; min-width: 0 }
+.side-toggle { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer }
+.side-toggle::before { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateX(-1px) rotate(-45deg); transition: transform .15s }
+.side-toggle[aria-expanded="true"]::before { transform: translateY(-2px) rotate(45deg) }
+.side-toggle:hover { background: var(--sunk); color: var(--fg) }
+.side .side-children { margin: 1px 0 2px 12px; padding-left: 8px; border-left: 1px solid var(--line) }
+/* A group heading that is a folder's top page: the heading's look, a link's hover, and the pages under it unindented. */
+.side-group.side-row { margin-left: 0; margin-right: 0 }
+.side .side-group.side-row a { padding: 2px 10px; font-size: inherit; color: inherit }
+.side .side-group.side-row a:hover { color: var(--fg) }
+.side .side-group.side-row a[aria-current="page"] { color: var(--accent); font-weight: 600 }
+.side-group.side-row .side-toggle { width: 24px; height: 24px }
+.side .side-group-children { margin: 0; padding: 0; border: 0 }
+/* Folding needs the script; without it every page stays listed and the toggles go away. */
+.js .side .side-children[data-folded] { display: none }
+html:not(.js) .side-toggle { display: none }
+@media (prefers-reduced-motion: reduce) { .side-toggle::before { transition: none } }
+
+main { min-width: 0; padding: 40px 56px 80px; width: 100% }
+
+/* ---- header band ---- */
+.hero { margin-bottom: 28px }
+.hero h1 { margin: 0 0 14px; color: var(--fg); font-family: var(--display); font-size: clamp(30px, 3.6vw, 42px); line-height: 1.3; letter-spacing: .01em; font-weight: 600 }
+.lead { margin: 0; font-size: 17.5px; line-height: 1.85; color: var(--fg2); max-width: 44em }
+/* Colophon (奥付): when the page was checked against the code, and which code. */
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 18px; margin: 22px 0 0; font-size: 13px; color: var(--muted) }
+.fact { display: contents }
+.facts dt { color: var(--muted); line-height: 26px }
+.facts dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--fg2); min-height: 26px }
+
+/* chips: code files and terms */
+.code-ref { font-family: var(--mono); font-size: .86em; text-decoration: none; color: var(--fg2); background: var(--sunk); border: 1px solid var(--line);
+  padding: 1px 7px 1px 6px; border-radius: 6px; white-space: nowrap }
+.code-ref::before { content: "</>"; margin-right: 5px; font-size: .85em; color: var(--muted) }
+.code-ref:hover { border-color: var(--line2); color: var(--fg) }
+a.term { color: inherit; text-decoration: underline dotted color-mix(in srgb, var(--accent) 70%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: help }
+a.term.chip { text-decoration: none; font-size: 12.5px; padding: 1px 9px; border-radius: 6px; border: 1px solid var(--line2); background: var(--bg); color: var(--fg2) }
+a.term.chip:hover { border-color: var(--accent); color: var(--accent) }
+/* A link to a step of the flow on the page: drawn like the player's step numbers. */
+a.step-link { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 .35em; margin: 0 .1em; border-radius: 999px;
+  font-size: .8em; font-weight: 600; line-height: 1; vertical-align: .12em; text-decoration: none; color: var(--accent); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent) }
+a.step-link:hover { background: var(--accent); color: #fff }
+.term-pop { position: absolute; z-index: 50; padding: 12px 14px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line2); box-shadow: var(--shadow); font-size: 13.5px; line-height: 1.7 }
+.term-pop { transition: opacity .16s ease, transform .2s cubic-bezier(.2, .8, .2, 1), display .2s allow-discrete }
+.term-pop[hidden] { display: none; opacity: 0; transform: translateY(-4px) }
+@starting-style { .term-pop:not([hidden]) { opacity: 0; transform: translateY(-4px) } }
+@media (prefers-reduced-motion: reduce) { .term-pop { transition: none } }
+.term-pop p { margin: 0 }
+.term-pop-title { font-weight: 600; margin-bottom: 4px !important }
+.term-pop-title small { font-weight: 500; color: var(--muted); margin-left: 6px }
+
+/* ---- flows ---- */
+/* The diagram is capped so that, scrolled to just under the top bar, it and its controls fit the window. */
+.flow-frame { position: relative; --fp-max-height: calc(100vh - 235px) }
+.flow-frame.wide { --fp-max-height: calc(100vh - 275px) }
+.main-flow { margin: 0 0 40px; padding: 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line) }
+.flow-focus { display: block; margin: 0 0 10px auto; font: inherit; font-size: 12.5px; font-weight: 600; padding: 4px 12px; border-radius: 6px;
+  border: 1px solid var(--line2); background: var(--bg); color: var(--fg2); cursor: pointer }
+.flow-focus:hover { border-color: var(--accent); color: var(--accent) }
+.flow-focus::before { content: "⤢ " }
+.flow-frame.focused .flow-focus::before { content: none }
+/* In the enlarged view the button is the way back: stays in sight at the top while the frame scrolls, and reads as
+   a close button (× and the Esc key) rather than a small text link in the corner. */
+.flow-frame.focused .flow-focus { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; width: fit-content; margin: 0 0 12px auto;
+  padding: 7px 10px 7px 12px; font-size: 13.5px; border-radius: 999px; border-color: var(--line2); color: var(--fg);
+  background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgba(0, 0, 0, .18) }
+.flow-frame.focused .flow-focus:hover { border-color: var(--accent); color: var(--accent) }
+.flow-focus-x { width: 14px; height: 14px; flex: none }
+.flow-focus kbd { font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line2); color: var(--muted); background: var(--panel) }
+/* A term's explanation in a flow opens fixed to the window: below the header here, near the top when enlarged. */
+.flow-frame { --fp-drawer-top: 76px }
+.flow-frame.focused { --fp-drawer-top: 16px }
+/* Focus: the flow alone over the whole window. */
+.flow-frame.focused { position: fixed; inset: 0; z-index: 40; margin: 0; padding: 12px 20px 16px; border: 0; border-radius: 0; background: var(--bg); overflow: auto;
+  --fp-max-height: calc(100vh - 210px) }
+.flow-frame.focused.wide { --fp-max-height: calc(100vh - 250px) }
+body.flow-focused { overflow: hidden }
+/* The scrollbar hides while a flow is enlarged; keep its room so the page behind does not widen and reflow. */
+html { scrollbar-gutter: stable }
+
+/* ---- article + headings ---- */
+.body-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--toc-w); gap: 56px }
+.doc { min-width: 0 }
+.doc .page-title { display: none }
+/* The header band already shows the summary and the code; on GitHub the page's own first paragraph does that. */
+.has-summary .doc .page-title + p { display: none }
+.doc > :first-child { margin-top: 0 }
+.doc h2 { color: var(--fg); font-family: var(--display); font-size: 24px; line-height: 1.45; margin: 60px 0 16px; font-weight: 600 }
+.doc h3 { color: var(--fg); font-size: 17.5px; margin: 36px 0 10px; font-weight: 600 }
+.doc p, .doc ul, .doc ol { margin: 0 0 16px }
+.doc ul, .doc ol { padding-left: 1.4em }
+.doc li + li { margin-top: 6px }
+.doc li::marker { color: var(--muted) }
+.doc strong { font-weight: 600; color: var(--fg) }
+.doc :not(pre) > code { background: var(--sunk); border: 1px solid var(--line); padding: 0 5px; border-radius: 5px; font-size: .86em; word-break: break-word }
+.doc pre { background: var(--sunk); border: 1px solid var(--line); padding: 16px 18px; border-radius: 12px; overflow: auto; font-size: 13.5px; line-height: 1.65 }
+.doc pre code { background: none; border: 0; padding: 0 }
+.flow-embed { margin: 20px 0 28px; max-width: none }
+.decision-embed { padding: 18px 20px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line) }
+/* The table after a decision block is for readers on GitHub; the diagram shows the same rules. */
+.decision-fallback { display: none }
+
+.table-wrap { overflow-x: auto; margin: 0 0 20px; border: 1px solid var(--line); border-radius: 12px }
+.doc table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65 }
+.doc th, .doc td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line) }
+.doc th { background: var(--panel); font-size: 13px; font-weight: 600; color: var(--fg2) }
+.doc tr:last-child td { border-bottom: 0 }
+.doc tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel) 55%, transparent) }
+
+/* callouts: not a box, a thin rule down the left in the kind's color and the kind as a small label (as in
+   Stripe's docs), so a run of them doesn't break the flow of the text */
+/* <details> in the Markdown (answers, long asides): a quiet box that opens in place. */
+.doc details { margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel) }
+.doc details > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color: var(--fg); list-style-position: inside }
+.doc details > summary:hover { color: var(--accent) }
+.doc details[open] > summary { border-bottom: 1px solid var(--line) }
+.doc details > :not(summary) { margin-left: 14px; margin-right: 14px }
+.doc details > :last-child { margin-bottom: 12px }
+.callout { --c: var(--note); margin: 22px 0 26px; padding: 2px 0 2px 18px; border-left: 2px solid var(--c) }
+.callout-rule { --c: var(--rule) } .callout-why { --c: var(--why) } .callout-caution { --c: var(--caution) } .callout-measured { --c: var(--measured) }
+.callout-kind { margin: 0 0 2px !important; font-size: 12.5px; font-weight: 600; line-height: 1.6; color: color-mix(in srgb, var(--c) 82%, var(--fg)) }
+@media (prefers-color-scheme: dark) { .callout-kind { color: var(--c) } }
+.callout-title { margin: 0 0 4px !important; font-weight: 600; font-size: 16px; color: var(--fg) }
+.callout > p:last-child, .callout > ul:last-child { margin-bottom: 0 }
+
+/* headings column */
+.toc { position: sticky; top: 92px; align-self: start; max-height: calc(100vh - 120px); overflow: auto; font-size: 13px }
+.toc p { margin: 0 0 10px; font-size: 12.5px; color: var(--muted) }
+.toc ul { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 1px solid var(--line) }
+.toc a { display: block; margin-left: -13px; padding: 4px 0 4px 12px; border-left: 2px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.5 }
+.toc a:hover { color: var(--fg) }
+.toc a[aria-current] { color: var(--accent); border-left-color: var(--accent); font-weight: 600 }
+.toc .l3 a { padding-left: 24px; font-size: 12.5px }
+
+/* prev / next */
+/* Prev / next: a comfortable target each, under the article (not out under the headings column). */
+.pager { display: flex; justify-content: space-between; align-items: stretch; gap: 14px; max-width: 46rem; margin: 56px calc(var(--toc-w) + 56px) 0 0 }
+.pager a { display: flex; align-items: center; gap: 10px; flex: 0 1 18rem; min-width: 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--fg); font-weight: 600; font-size: 15px; line-height: 1.6 }
+.pager a:hover { border-color: var(--accent) }
+.pager a span { min-width: 0 }
+.pager-arrow { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.pager a:hover .pager-arrow { stroke: var(--accent) }
+.pager .next { justify-content: flex-end; text-align: right; margin-left: auto }
+.source { margin-top: 28px; font-size: 13px; color: var(--muted) }
+
+/* the all-flows page has no article to speak of: let the player take the width */
+body:has(.flow-embed.wide) .body-row { grid-template-columns: minmax(0, 1fr) }
+/* No headings column on the page: no room to keep clear. (max-width on .pager keeps "next" from drifting
+   out to the edge of a wide window.) */
+main:not(:has(.toc)) .pager { margin-right: 0 }
+
+@media (max-width: 1320px) {
+  .pager { margin-right: 0 }
+  .body-row { grid-template-columns: minmax(0, 1fr) }
+  .toc { display: none }
+  main { padding: 32px 32px 72px }
+}
+@media (max-width: 900px) {
+  .top { padding: 0 16px }
+  .menu-btn { display: block }
+  .layout { grid-template-columns: minmax(0, 1fr) }
+  .side { display: none; position: fixed; inset: 60px 0 0 0; z-index: 15; height: auto; align-self: stretch; border-right: 0 }
+  body.menu-open .side { display: block }
+  main { padding: 24px 16px 64px }
+  .main-flow { padding: 8px; margin-left: -8px; margin-right: -8px }
+  .pager a { flex: 1 1 0 }
+}
+
+/* ---- glossary page ---- */
+.g-list { display: grid; gap: 20px }
+.g-entry { border: 1px solid var(--line); border-radius: 16px; padding: 22px 26px 8px; background: var(--bg); scroll-margin-top: 76px }
+.g-entry:target { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent) }
+.g-head { display: flex; align-items: flex-start; gap: 16px }
+.g-head h2 { margin: 0; font-size: 24px; line-height: 1.4 }
+.g-head h2 small { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 8px }
+.g-sum { margin: 4px 0 0 !important; color: var(--fg2) }
+.g-tile { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--tc, var(--muted)) 14%, var(--bg)) }
+.g-tile svg { width: 28px; height: 28px; fill: var(--tc, var(--fg)) }
+.g-tile.img { background: none; overflow: hidden }
+.g-tile.img img { width: 100%; height: 100%; display: block; border-radius: inherit }
+.g-flows { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0 !important; font-size: 13px }
+.g-flows span { font-weight: 600; color: var(--muted); margin-right: 4px }
+.g-flows a { text-decoration: none; padding: 1px 10px; border-radius: 6px; border: 1px solid var(--line2); color: var(--fg2) }
+.g-flows a:hover { border-color: var(--accent); color: var(--accent) }
+.g-body { margin-top: 14px }
+.g-body h4 { margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--fg) }
+.g-body h4:first-child { margin-top: 0 }
+.g-foot { margin: 6px 0 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted) }
+.g-foot ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 2px }
+.g-foot a { text-decoration: none }
+.g-foot a::after { content: " ↗"; font-size: 11px }
+.g-foot p { margin: 0 }
+.term-pop-more { display: inline-block; margin-top: 6px; font-size: 12.5px; font-weight: 600; text-decoration: none }
+
+
+/* ---- moving between pages ----
+   site.js swaps only <main> and wraps the swap in a view transition; plain page loads (no script, or a browser that
+   cannot swap) get the same look through cross-document view transitions. The header and the menu do not move;
+   the content fades out quickly and the new one rises in. */
+@view-transition { navigation: auto }
+main { view-transition-name: page-main }
+/* A view-transition name makes <main> its own stacking context, which would keep an enlarged flow (inside it)
+   under the header. While a flow is enlarged, <main> goes without it. */
+body.flow-focused main { view-transition-name: none }
+::view-transition-old(page-main) { animation: 110ms ease-in both page-out }
+::view-transition-new(page-main) { animation: 240ms cubic-bezier(.2, .8, .2, 1) 40ms both page-in }
+@keyframes page-out { to { opacity: 0 } }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px) } }
+/* A thin bar under the header while a page takes more than a moment to arrive. */
+.top::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%; background: var(--accent);
+  transform-origin: left; transform: scaleX(0); opacity: 0; pointer-events: none }
+body.nav-busy .top::after { opacity: 1; animation: nav-busy 1.6s cubic-bezier(.2, .8, .2, 1) forwards }
+@keyframes nav-busy { from { transform: scaleX(0) } to { transform: scaleX(.85) } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important }
+  body.nav-busy .top::after { animation: none; transform: scaleX(.5) }
+}
+/* The enlarged view of a flow: the frame's box grows to the window (and shrinks back) while the old picture gives
+   way to the new one, which is laid out for the new width. */
+::view-transition-group(flow-focus) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1) }
+/* Opaque all the way: the old picture stays as it is and the new one fades in over it, on the page background, so
+   nothing behind the frame shows through while it grows. */
+::view-transition-group(flow-focus) { background: var(--bg); border-radius: 12px; overflow: hidden }
+::view-transition-old(flow-focus) { animation: none }
+::view-transition-new(flow-focus) { animation: 260ms ease-out both flow-in }
+::view-transition-old(flow-focus), ::view-transition-new(flow-focus) { height: 100%; object-fit: cover; object-position: top left }
+@keyframes flow-in { from { opacity: 0 } }
+/* Behind it the page just becomes its new self, with no cross-fade (that is what flickered). */
+html.vt-flow-focus::view-transition-old(root), html.vt-flow-focus::view-transition-old(page-main) { display: none }
+html.vt-flow-focus::view-transition-new(root), html.vt-flow-focus::view-transition-new(page-main) { animation: none }
+html.vt-flow-focus::view-transition-group(root), html.vt-flow-focus::view-transition-group(page-main) { animation: none }
+/* A title focused for keyboard users after a move needs no ring. */
+main h1:focus { outline: none }
+@media (max-width: 900px) {
+  .search { flex: 1 1 auto; max-width: 300px }
+  .search-key { display: none }
+  .search-input { padding-right: 12px }
+  /* Under the header across the window, not hanging off the box (which sits near the right edge). */
+  .search-panel { position: fixed; top: 68px; left: 16px; right: 16px; width: auto; max-height: calc(100vh - 84px) }
+}
+/* On a phone the brand keeps its name and gives the rest of the row to the search box. */
+@media (max-width: 600px) {
+  .brand { flex: none }
+  .brand-sub { display: none }
+}

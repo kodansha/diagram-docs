@@ -1,0 +1,35 @@
+---
+config:
+  theme: default
+  look: classic
+  htmlLabels: false
+  fontFamily: '"Hiragino Sans", "Noto Sans JP", sans-serif'
+  themeVariables:
+    fontSize: 22px
+  flowchart:
+    curve: linear
+    diagramPadding: 12
+    minLabelWidth: 120
+    wrappingWidth: 240
+    nodeSpacing: 34
+    rankSpacing: 36
+---
+flowchart LR
+  accTitle: イベント申込のAWS構成
+  accDescr: ブラウザから申込 API と RDS につながり、通知ワーカーは外部のメール配信 API に接続する。
+  browser["ブラウザ"]
+  subgraph aws["AWS Cloud"]
+    cdn["CloudFront"]
+    static["Amazon S3"]
+    subgraph vpc["Amazon VPC"]
+      alb["ALB"] --> api["申込 API"] --> db[("Amazon RDS")]
+      worker["通知ワーカー"] --> db
+      worker --> nat["NAT Gateway"]
+    end
+    scheduler["EventBridge<br/>Scheduler"] --> worker
+    worker --> logs["CloudWatch<br/>Logs"]
+    cdn --> static
+    cdn --> alb
+  end
+  browser --> cdn
+  nat --> mail["メール配信 API"]

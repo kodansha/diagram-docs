@@ -1,0 +1,20 @@
+{
+  "name": "diagram-docs-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.28.10",
+  "scripts": {
+    "build": "sh scripts/pnpm.sh -r build",
+    "typecheck": "sh scripts/pnpm.sh -r typecheck",
+    "test": "sh scripts/pnpm.sh -r test",
+    "test:browser": "sh scripts/pnpm.sh --filter @kodansha/diagram-docs test:browser",
+    "validate:example": "node packages/diagram-player/dist/cli.js validate examples/tsudoi/docs/dev/flows",
+    "docs:dev": "sh scripts/pnpm.sh --filter @kodansha/diagram-player build && node packages/diagram-docs/bin/diagram-docs.mjs dev",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "sh scripts/pnpm.sh build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "2.29.7"
+  }
+}

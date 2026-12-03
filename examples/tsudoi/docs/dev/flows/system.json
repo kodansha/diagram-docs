@@ -1,0 +1,140 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/system.schema.json",
+  "specVersion": 1,
+  "name": "つどい（架空のイベント申込サービス）",
+  "glossary": "glossary.json",
+  "layers": [
+    {
+      "id": "people",
+      "label": "利用者"
+    },
+    {
+      "id": "app",
+      "label": "アプリケーション"
+    },
+    {
+      "id": "data",
+      "label": "データ"
+    },
+    {
+      "id": "outside",
+      "label": "配信"
+    }
+  ],
+  "groups": [
+    {
+      "id": "service",
+      "label": "つどい",
+      "color": "0891B2",
+      "style": "solid"
+    },
+    {
+      "id": "storage",
+      "label": "データと配送待ち",
+      "parent": "service",
+      "color": "64748B",
+      "style": "dashed"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "browser",
+      "label": "参加者のブラウザ",
+      "tech": "申込・マイチケット",
+      "icon": "browser",
+      "layer": "people",
+      "row": 0,
+      "terms": [
+        "reservation"
+      ],
+      "group": "service"
+    },
+    {
+      "id": "staff",
+      "label": "受付スタッフ",
+      "tech": "チケットの確認",
+      "icon": "browser",
+      "layer": "people",
+      "row": 2,
+      "terms": [
+        "check-in"
+      ],
+      "group": "service"
+    },
+    {
+      "id": "api",
+      "label": "申込 API",
+      "tech": "受付判定・残席の確保",
+      "icon": "function",
+      "layer": "app",
+      "row": 0,
+      "terms": [
+        "seat-lock",
+        "idempotency"
+      ],
+      "group": "service"
+    },
+    {
+      "id": "worker",
+      "label": "通知ワーカー",
+      "tech": "未送信を再試行",
+      "icon": "worker",
+      "layer": "app",
+      "row": 2,
+      "terms": [
+        "outbox",
+        "retry"
+      ],
+      "group": "service"
+    },
+    {
+      "id": "clock",
+      "label": "時計",
+      "tech": "期限切れを毎分確認",
+      "icon": "clock",
+      "layer": "people",
+      "row": 4,
+      "terms": [
+        "offer"
+      ],
+      "group": "service"
+    },
+    {
+      "id": "db",
+      "label": "PostgreSQL",
+      "tech": "申込・残席・Outbox",
+      "icon": "postgresql",
+      "layer": "data",
+      "row": 0,
+      "terms": [
+        "seat-lock",
+        "outbox"
+      ],
+      "group": "storage"
+    },
+    {
+      "id": "queue",
+      "label": "配送待ち",
+      "tech": "Outbox の未処理行",
+      "icon": "database",
+      "layer": "data",
+      "row": 2,
+      "terms": [
+        "outbox"
+      ],
+      "group": "storage"
+    },
+    {
+      "id": "mail",
+      "label": "メール配信",
+      "tech": "架空の通知 API",
+      "icon": "mail",
+      "layer": "outside",
+      "row": 2,
+      "terms": [
+        "retry"
+      ],
+      "group": "service"
+    }
+  ]
+}

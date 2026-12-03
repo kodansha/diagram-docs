@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flow-player:glossary:1",
+  "title": "flow-player glossary",
+  "description": "図の横に出す用語集。system.json の glossary からパスで指す。ノード・枠・ステップの terms から引く。",
+  "type": "object",
+  "required": [
+    "specVersion",
+    "terms"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "specVersion": {
+      "const": 1
+    },
+    "terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "description": "terms から参照する id。"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "用語の名前。例: CloudFront Functions"
+          },
+          "subtitle": {
+            "type": "string",
+            "description": "題名の横に小さく出す補足。例: ホストゾーン・NS の委譲・ALIAS"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ひとことで言うと何か（1 文）。"
+          },
+          "icon": {
+            "type": "string",
+            "description": "見出しに出すアイコン名（system.json の nodes[].icon と同じ名前）。省略すると、この用語を指す最初のノード（か枠）のアイコンを使う。"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^[0-9A-Fa-f]{6}$",
+            "description": "アイコンの色（# なし）。"
+          },
+          "about": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "何か（一般的な説明）。"
+          },
+          "body": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "ほかの一般的な説明。\"**見出し**：\" で始まる段落は、その見出しの節になる。\"- \" で始まる行は箇条書き。`code`、**太字**、[文字](https://…) が使える。"
+          },
+          "here": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "このシステムでどう使っているか。「<system の name> では」の枠に出る。"
+          },
+          "pitfalls": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "つまずきやすいところ。注意の色で出る。"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "url"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "pattern": "^https?://"
+                }
+              }
+            },
+            "description": "公式ドキュメントなど。"
+          },
+          "checked": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "出典と突き合わせた日。"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "seat-race",
+  "title": "同時に申し込むと？",
+  "summary": "アオイさんの直後にミナトさんも申し込む。画面では残り1席でも、ロック後は満席。2人目はキャンセル待ちに入る。",
+  "steps": [
+    {
+      "from": "browser",
+      "to": "api",
+      "type": "request",
+      "label": "もう1人が申し込む",
+      "note": "ミナトさんが見たページも残り1席だった。同時操作を再現する別の筋書き。",
+      "data": {
+        "start": "POST /api/events/evt_print/reservations",
+        "headers": {
+          "Idempotency-Key": "demo-minato-01"
+        },
+        "body": {
+          "participantId": "person_minato",
+          "waitlist": true
+        }
+      },
+      "terms": [
+        "seat-lock"
+      ],
+      "via": "http"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "同じイベントをロックする",
+      "note": "アオイさんがまだ処理中なら、その取引が終わるまでここで待つ。",
+      "data": {
+        "sql": "BEGIN;\nSELECT capacity, confirmed, held FROM events\nWHERE id = $1 FOR UPDATE;",
+        "params": [
+          "evt_print"
+        ]
+      },
+      "terms": [
+        "seat-lock"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "残席はもう0だった",
+      "note": "アオイさんの取引後は確定12名。画面に残っていた「残り1席」を信用しない。",
+      "data": {
+        "rows": [
+          {
+            "capacity": 12,
+            "confirmed": 12,
+            "held": 0
+          }
+        ],
+        "result": {
+          "remaining": 0
+        }
+      },
+      "terms": [
+        "seat-lock"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "api",
+      "type": "internal",
+      "label": "満席として判定し直す",
+      "note": "受付は開いているが席はない。キャンセル待ちを希望しているため、waitingを選ぶ。",
+      "data": {
+        "input": {
+          "event": "open",
+          "period": "during",
+          "existing": null,
+          "remaining": 0,
+          "waiting": 0,
+          "allowWaitlist": true
+        },
+        "result": {
+          "rule": "waitlist",
+          "action": "waitlist"
+        }
+      },
+      "terms": [
+        "reservation"
+      ],
+      "via": "in-function"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "label": "待ち順を保存する",
+      "note": "席数は変えずに待ち順1番を保存する。申込と結果の記録はロックを保持した同じ取引内で行う。",
+      "data": {
+        "sql": "INSERT INTO reservations (id, event_id, participant_id, status, position)\nVALUES ('res_minato', 'evt_print', 'person_minato', 'waiting', 1);\nINSERT INTO request_results (participant_id, request_key, response) VALUES ($1, $2, $3);\nCOMMIT;",
+        "params": [
+          "person_minato",
+          "demo-minato-01",
+          {
+            "id": "res_minato",
+            "status": "waiting"
+          }
+        ]
+      },
+      "terms": [
+        "idempotency"
+      ]
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "キャンセル待ちになった",
+      "note": "確定12名のまま。待ち人数は席を使用しない。",
+      "data": {
+        "result": {
+          "confirmed": 12,
+          "held": 0,
+          "waiting": 1,
+          "remaining": 0
+        }
+      },
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "browser",
+      "type": "response",
+      "label": "待ち順を返す",
+      "note": "受付に失敗したのではなく、キャンセル待ちの登録に成功した。",
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "body": {
+          "id": "res_minato",
+          "status": "waiting",
+          "position": 1
+        }
+      },
+      "terms": [
+        "reservation"
+      ]
+    },
+    {
+      "from": "browser",
+      "to": "browser",
+      "type": "internal",
+      "label": "確定と待ちを区別して見せる",
+      "note": "「キャンセル待ち1番。空きが出たら案内」と表示し、参加確定のチケットは出さない。",
+      "data": {
+        "ui": {
+          "status": "キャンセル待ち",
+          "position": 1,
+          "ticket": null
+        }
+      },
+      "terms": [
+        "reservation"
+      ],
+      "via": "in-function"
+    }
+  ]
+}

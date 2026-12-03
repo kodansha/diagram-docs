@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flow-player:states:1",
+  "title": "flow-player states",
+  "description": "状態の移り変わり。状態を小さな格子に置き、遷移（同じ状態に戻るものも含む）と、遷移をたどる筋書きを書く。",
+  "type": "object",
+  "required": ["specVersion", "kind", "id", "title", "states", "start", "transitions", "scenarios"],
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "texts": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "specVersion": { "const": 1 },
+    "kind": { "const": "states" },
+    "id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string" },
+    "code": { "type": "string", "description": "状態を進めるコードのパス（リポジトリのルートから）。" },
+    "glossary": { "type": "string", "description": "用語集へのパス。このファイルからの相対パス。" },
+    "states": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "label", "tone", "pos"], "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string", "minLength": 1 },
+          "tone": { "enum": ["wait", "progress", "ok", "error"], "description": "色。wait: 人を待つ、progress: 進行中、ok: 使える、error: 問題あり。" },
+          "pos": {
+            "type": "object", "required": ["col", "row"], "additionalProperties": false,
+            "properties": { "col": { "type": "integer", "minimum": 0 }, "row": { "type": "integer", "minimum": 0 } }
+          },
+          "screen": { "type": "string", "description": "この状態のとき、画面に何が出るか。" },
+          "job": { "type": "string", "description": "この状態のあいだ、定期ジョブ（仕組み）が何をするか。" },
+          "person": { "type": "string", "description": "この状態のとき、人が何をする・できるか。" },
+          "terms": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "start": {
+      "type": "object", "required": ["to", "label"], "additionalProperties": false,
+      "properties": { "to": { "type": "string" }, "label": { "type": "string", "minLength": 1 }, "does": { "$ref": "#/$defs/texts" } }
+    },
+    "transitions": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "from", "to", "label"], "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "from": { "type": "string" },
+          "to": { "type": "string", "description": "from と同じなら、状態は変わらない回（矢印は状態の上の輪）。" },
+          "by": { "enum": ["job", "person"], "description": "だれが動かすか。job: 定期ジョブ（仕組みが自分で）、person: 人（画面・CLI）。" },
+          "label": { "type": "string", "minLength": 1, "description": "矢印に付ける短い名前。" },
+          "when": { "type": "string" },
+          "does": { "$ref": "#/$defs/texts" },
+          "notify": { "type": "string", "description": "出す知らせ。出すときだけ書く。" },
+          "log": { "type": "string", "description": "書く操作ログの action。書くときだけ書く。" }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "label", "steps"], "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "label": { "type": "string", "minLength": 1 },
+          "from": { "type": "string", "description": "始まりの状態。書かなければ start.to。" },
+          "steps": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
