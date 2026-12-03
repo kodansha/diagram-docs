@@ -4,7 +4,7 @@
   "commit": false,
   "fixed": [],
   "linked": [["@kodansha/diagram-player", "@kodansha/diagram-docs"]],
-  "access": "restricted",
+  "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": []

@@ -2,7 +2,9 @@ name: Release
 
 # changesets によるリリース:
 #  - main への push で「Version Packages」の PR を作る・更新する
-#  - その PR のマージで、版の上がったパッケージを GitHub Packages に出す
+#  - その PR のマージで、版の上がったパッケージを npm に出す
+# npm への認証は Trusted Publishing（OIDC）で行い、トークンのシークレットは使わない。
+# npmjs.com の各パッケージの設定で、このリポジトリとこのワークフロー（release.yml）を信頼する。
 on:
   push:
     branches: [main]
@@ -10,7 +12,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  packages: write
+  id-token: write
 
 concurrency:
   group: release
@@ -23,20 +25,25 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      # registry-url は付けない。付けると NODE_AUTH_TOKEN の仮の値が入り、npm が OIDC を使わなくなる
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: '@kodansha'
+      # Trusted Publishing には npm 11.5.1 以上が要る
+      - name: npm の版を確かめる
+        run: |
+          npm --version
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error("npm 11.5.1 以上が必要"); process.exit(1) }' "$(npm --version)"
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      # action v2 は Changesets CLI v3 が前提なので、CLI v2 に合う v1 系を使う。
+      # v1.9.0 は NPM_TOKEN がなければ OIDC（Trusted Publishing）で publish する。NPM_TOKEN は渡さない
       - name: Version PR を作る、または publish する
-        uses: changesets/action@v1
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
         with:
           version: pnpm version-packages
           publish: pnpm release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

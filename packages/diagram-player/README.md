@@ -10,7 +10,7 @@ JSON からシステムの仕組みを説明する図を描く Web Components。
 
 ## 使い方
 
-現在の配布先である GitHub Packages からインストールする。認証設定は [diagram-docs のインストール手順](../diagram-docs/README.md#インストール) を参照。
+npm からインストールする。
 
 ```bash
 pnpm add -D @kodansha/diagram-player

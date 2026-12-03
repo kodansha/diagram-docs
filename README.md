@@ -58,7 +58,7 @@ Markdown に図のブロックを置き、用語集・メニュー・注記を�
 | [@kodansha/diagram-player](packages/diagram-player/README.md) | 図の Web Component、JSON の schema、`diagram-player validate` |
 | [@kodansha/diagram-docs](packages/diagram-docs/README.md) | 資料サイトを作る CLI（`build` / `dev`）とコーディングエージェント向けの skill |
 
-どちらも現在は GitHub Packages（`@kodansha` スコープ）に出している。入れ方と認証は [diagram-docs の README](packages/diagram-docs/README.md#使い方) にある。資料サイトを作るなら両方を入れる。
+どちらも npm に出している。資料サイトを作るなら両方を入れる。使い方は [diagram-docs の README](packages/diagram-docs/README.md#使い方) にある。
 
 ```bash
 pnpm add -D @kodansha/diagram-docs @kodansha/diagram-player
@@ -86,9 +86,11 @@ README の画像・動画を更新するときは [再生成手順](docs/readme/
 
 1. パッケージを変える PR で `corepack pnpm changeset` を流し、変更の説明を足す
 2. main に入ると、Release のワークフローが「Version Packages」の PR を作る
-3. その PR をマージすると、版の上がったパッケージが GitHub Packages に出る
+3. その PR をマージすると、版の上がったパッケージが npm に出る
 
 2 つのパッケージは同じ版で上げる（`.changeset/config.json` の `linked`）。
+
+npm への公開は Trusted Publishing（OIDC）で行い、トークンは使わない。npmjs.com の各パッケージの設定で、このリポジトリの `release.yml` を信頼している。
 
 ## ライセンス
 

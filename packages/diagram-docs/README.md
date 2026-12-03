@@ -6,19 +6,7 @@ Markdown と [diagram-player](../diagram-player/README.md) の図から、静的
 
 ### インストール
 
-現在の配布先である GitHub Packages（`@kodansha` スコープ）から入れる。リポジトリの `.npmrc` にレジストリを設定する。
-
-```ini
-@kodansha:registry=https://npm.pkg.github.com
-```
-
-認証設定はホームの `~/.npmrc` に一度だけ追加し、`read:packages` のあるトークンを `NODE_AUTH_TOKEN` に設定する。
-
-```bash
-echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
-```
-
-GitHub Actions では、`actions/setup-node` の `registry-url: https://npm.pkg.github.com` と `scope: '@kodansha'` で認証設定を生成する。
+npm から入れる。
 
 ```bash
 pnpm add -D @kodansha/diagram-docs @kodansha/diagram-player
