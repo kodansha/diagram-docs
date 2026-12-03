@@ -23,6 +23,6 @@ flow: aws-reservation
 - [判定の図](admission.md)で「最後の1席」と「満席でも申込済み」を切り替える。どの条件で判定が止まり、どれが評価されないかを比較できます。
 - [状態の図](waitlist.md#同じ案内から違う結末へ)で「案内を受けて当日参加」と「返事が間に合わない」を切り替える。同じ始点から、人の操作と自動処理でどう結果が変わるかを追えます。
 
-[構成図の詳細](aws-architecture.md) ／ [同時申込のシーケンス](reservation.md) ／ [失敗と再試行](notifications.md) ／ [APIの中を見る](transaction.md)
+[構成図の詳細](aws-architecture.md) ／ [同時申込のシーケンス](reservation.md) ／ [当日の受付](checkin.md) ／ [失敗と再試行](notifications.md) ／ [ログイン](login.md) ／ [APIの中を見る](transaction.md)
 
 図と通信内容は架空のイベント申込を題材にした例です。

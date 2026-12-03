@@ -993,7 +993,8 @@ test('moving between the root and directories never loads the site script twice'
 test('a height-capped sequence only scrolls across its drawn participants', async t => {
   const page = await pageFor(t, 'aws-architecture/');
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.getByRole('button', { name: '図だけを大きく見る' }).click();
+  // The page's own flow comes first; the page also embeds a second player further down.
+  await page.getByRole('button', { name: '図だけを大きく見る' }).first().click();
   const player = page.locator('#page-flow');
   await player.locator('[data-v="sequence"]').click();
   await player.evaluate(el => el.step(6));

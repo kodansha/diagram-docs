@@ -1,0 +1,214 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "checkin",
+  "title": "当日の受付で、チケットを読む",
+  "summary": "スタッフがミナトさんのチケットを読み取る。2台目の受付でもう一度読んでも、受付済みと返すだけで入場は増えない。",
+  "steps": [
+    {
+      "from": "staff",
+      "to": "api",
+      "type": "request",
+      "via": "http",
+      "label": "チケットを読み取る",
+      "note": "受付タブレットでマイチケットの QR を読む。",
+      "terms": [
+        "check-in"
+      ],
+      "data": {
+        "start": "POST /api/events/evt_print/checkins HTTP/1.1",
+        "headers": {
+          "Authorization": "Bearer <スタッフのセッショントークン>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "ticket": "TSD-DEMO-MINATO",
+          "device": "受付タブレット 1"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "確定なら受付済みにする",
+      "note": "条件付きの UPDATE 一文で、確認と更新を同時に行う。同時に2台で読んでも、更新できるのは片方だけ。",
+      "terms": [
+        "check-in",
+        "reservation"
+      ],
+      "data": {
+        "sql": "UPDATE reservations\nSET status = 'checked_in', checked_in_at = now()\nWHERE event_id = $1 AND ticket = $2 AND status = 'confirmed'\nRETURNING participant_name, checked_in_at;",
+        "params": [
+          "evt_print",
+          "TSD-DEMO-MINATO"
+        ]
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "1行更新した",
+      "note": "confirmed だったので checked_in になった。",
+      "data": {
+        "rows": [
+          {
+            "participant_name": "ミナト",
+            "checked_in_at": "2027-04-10T09:58:12+09:00"
+          }
+        ]
+      }
+    },
+    {
+      "from": "api",
+      "to": "staff",
+      "type": "response",
+      "label": "受付しました",
+      "note": "名前と時刻を返す。スタッフは本人確認をして入場を案内する。",
+      "data": {
+        "start": "HTTP/1.1 200 OK",
+        "body": {
+          "result": "checked_in",
+          "name": "ミナト",
+          "checkedInAt": "2027-04-10T09:58:12+09:00"
+        }
+      }
+    },
+    {
+      "from": "staff",
+      "to": "staff",
+      "type": "internal",
+      "via": "manual",
+      "label": "入場を案内する",
+      "note": "画面は緑で「受付しました」。",
+      "terms": [
+        "check-in"
+      ],
+      "data": {
+        "ui": {
+          "color": "緑",
+          "message": "受付しました",
+          "name": "ミナト",
+          "time": "09:58"
+        }
+      }
+    },
+    {
+      "from": "staff",
+      "to": "api",
+      "type": "request",
+      "via": "http",
+      "label": "2台目でもう一度読む",
+      "note": "混雑した受付で、別のスタッフが同じチケットを読み取った。",
+      "terms": [
+        "check-in"
+      ],
+      "data": {
+        "start": "POST /api/events/evt_print/checkins HTTP/1.1",
+        "headers": {
+          "Authorization": "Bearer <スタッフのセッショントークン>",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "ticket": "TSD-DEMO-MINATO",
+          "device": "受付タブレット 2"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "同じ UPDATE を流す",
+      "note": "もう confirmed ではないので、条件に合わない。",
+      "data": {
+        "sql": "UPDATE reservations\nSET status = 'checked_in', checked_in_at = now()\nWHERE event_id = $1 AND ticket = $2 AND status = 'confirmed'\nRETURNING participant_name, checked_in_at;",
+        "params": [
+          "evt_print",
+          "TSD-DEMO-MINATO"
+        ]
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "0行",
+      "note": "更新した行がない。失敗かどうかは、今の状態を読んで決める。",
+      "data": {
+        "rows": [],
+        "result": {
+          "updated": 0
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "今の状態を読む",
+      "note": "受付済み・取消・存在しないチケットで、スタッフに見せる内容が違う。",
+      "data": {
+        "sql": "SELECT status, participant_name, checked_in_at\nFROM reservations\nWHERE event_id = $1 AND ticket = $2;",
+        "params": [
+          "evt_print",
+          "TSD-DEMO-MINATO"
+        ]
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "受付済みだった",
+      "note": "09:58 に受付済み。",
+      "data": {
+        "rows": [
+          {
+            "status": "checked_in",
+            "participant_name": "ミナト",
+            "checked_in_at": "2027-04-10T09:58:12+09:00"
+          }
+        ]
+      }
+    },
+    {
+      "from": "api",
+      "to": "staff",
+      "type": "response",
+      "label": "受付済みと返す",
+      "note": "エラーにはしない。いつ受付したかを返し、入場の回数は増やさない。",
+      "terms": [
+        "check-in"
+      ],
+      "data": {
+        "start": "HTTP/1.1 200 OK",
+        "body": {
+          "result": "already_checked_in",
+          "name": "ミナト",
+          "checkedInAt": "2027-04-10T09:58:12+09:00"
+        }
+      }
+    },
+    {
+      "from": "staff",
+      "to": "staff",
+      "type": "internal",
+      "via": "manual",
+      "label": "受付済みを伝える",
+      "note": "画面は黄色で、最初の受付時刻を出す。取消済みや別のイベントのチケットなら赤で止める。",
+      "data": {
+        "ui": {
+          "color": "黄",
+          "message": "受付済みです（09:58）",
+          "name": "ミナト"
+        }
+      }
+    }
+  ]
+}

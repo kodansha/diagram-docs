@@ -157,7 +157,7 @@
           "participantId": "person_aoi",
           "waitlist": true
         },
-        "転送先": {
+        "target": {
           "targetGroup": "tsudoi-api",
           "target": "10.0.11.23:8080",
           "healthy": true
@@ -300,7 +300,8 @@
       "label": "未送信の通知を探す",
       "note": "起動したワーカーが、未送信かつ送信可能時刻に達した Outbox の行を最大 10 件取り出す。再試行待ちの行も対象になる。取り出した行は送信可能時刻を 5 分先にずらし、同時に動く別のタスクが同じ行を取らないようにする。ワーカーが途中で止まっても、5 分後に別の回が拾い直す。",
       "terms": [
-        "outbox"
+        "outbox",
+        "skip-locked"
       ],
       "data": {
         "sql": "UPDATE outbox\nSET next_attempt_at = now() + interval '5 minutes'\nWHERE id IN (\n  SELECT id FROM outbox\n  WHERE sent_at IS NULL AND next_attempt_at <= now()\n  ORDER BY next_attempt_at\n  LIMIT 10\n  FOR UPDATE SKIP LOCKED\n)\nRETURNING id, type, reservation_id, attempts;"
@@ -337,12 +338,12 @@
         "aws-nat"
       ],
       "data": {
-        "接続": {
+        "connection": {
           "from": "10.0.11.57:49152（通知ワーカーのタスク）",
           "to": "mail.tsudoi.example:443",
           "protocol": "TCP → TLS 1.3"
         },
-        "経路": {
+        "route": {
           "subnet": "プライベートサブネット",
           "routeTable": [
             {
@@ -412,7 +413,7 @@
           "messageId": "mail_demo_01",
           "status": "queued"
         },
-        "接続": {
+        "connection": {
           "received": "198.51.100.20:443 → 203.0.113.10:31544（NAT Gateway の公開アドレス）",
           "translated": "198.51.100.20:443 → 10.0.11.57:49152（通知ワーカーのタスク）"
         }
@@ -445,7 +446,7 @@
         "aws-logs"
       ],
       "data": {
-        "ログ": {
+        "log": {
           "logGroup": "/ecs/tsudoi-notification-worker",
           "logStream": "worker/notification/<タスク ID>",
           "timestamp": "2026-12-03T01:03:05.120Z"

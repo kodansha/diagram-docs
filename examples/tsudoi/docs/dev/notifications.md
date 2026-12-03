@@ -23,6 +23,18 @@ terms: [outbox, retry, idempotency]
 
 最初の失敗から30秒、次の失敗から60秒あけ、次のポーリングで再試行します。参加者はメールがなくてもマイチケットを開けます。
 
+## 3回とも失敗したら
+
+配信サービスの障害が長引くと、3回目も失敗します。通知は「配送失敗」で止まり、自動では送りません。
+
+```flow sequence
+notification-giveup
+```
+
+- 失敗で止めるときも、申込の状態には触れない（[4](flows/notification-giveup.json#step-4)）。
+- スタッフは管理画面で失敗した通知を確かめ、復旧後に送り直す（[9](flows/notification-giveup.json#step-9)）。同じ行を配送待ちに戻し、誰がなぜ戻したかを同じ取引で記録します（[10](flows/notification-giveup.json#step-10)）。
+- 送り直しでも配信キーは変えない（[13](flows/notification-giveup.json#step-13)）。障害中に実は受理されていた場合も、二重には届きません。
+
 ## 「届いていないはず」で再送しない
 
 503のような明確な失敗だけでなく、配信サービスは受理したのに応答が途中で失われる場合もあります。この架空の配信APIは、同じ `Idempotency-Key` を同じ送信として扱う契約です。再試行でも同じメッセージIDを使います（[6](flows/notification-retry.json#step-6)）。

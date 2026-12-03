@@ -4,7 +4,7 @@ export default {
   title: 'diagram-docs インタラクティブデモ',
   sourceDir: 'docs/dev',
   flowsDir: 'docs/dev/flows',
-  flowOrder: ['reservation', 'seat-race', 'waitlist-offer', 'accept-offer', 'notification-retry'],
+  flowOrder: ['reservation', 'seat-race', 'waitlist-offer', 'accept-offer', 'checkin', 'notification-retry', 'notification-giveup', 'login'],
   outDir: '../../packages/diagram-docs/dist',
   brandColors: '#1748bf',
   flowsPage: {

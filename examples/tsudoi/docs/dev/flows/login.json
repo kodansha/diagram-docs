@@ -1,0 +1,207 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "login",
+  "title": "メールのリンクでログインする",
+  "summary": "パスワードは使わない。メールで届く15分間有効なリンクを開くと、ブラウザにセッションの Cookie が付く。申込のリクエストが送る Cookie はここで発行したもの。",
+  "steps": [
+    {
+      "from": "browser",
+      "to": "api",
+      "type": "request",
+      "via": "http",
+      "label": "メールアドレスを送る",
+      "note": "申込ページの「ログインして申し込む」から送る。",
+      "terms": [
+        "login-link"
+      ],
+      "data": {
+        "start": "POST /api/login-links HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi.example",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "aoi@example.com",
+          "next": "/events/evt_print"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "リンクと通知予定を保存",
+      "note": "ランダムなトークンを作り、DB にはハッシュだけを保存する。メールの通知予定も同じ文で保存する。トークン本体は暗号化して通知予定に入れる。",
+      "terms": [
+        "login-link",
+        "outbox"
+      ],
+      "data": {
+        "sql": "WITH link AS (\n  INSERT INTO login_links (token_hash, person_id, next, expires_at)\n  SELECT $1, id, $3, now() + interval '15 minutes'\n  FROM people WHERE email = $2\n  RETURNING person_id\n)\nINSERT INTO outbox (id, type, payload)\nSELECT 'msg_login_aoi', 'login.link', $4 FROM link;",
+        "params": [
+          "sha256(<トークン>)",
+          "aoi@example.com",
+          "/events/evt_print",
+          "<暗号化したトークン>"
+        ]
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "保存した",
+      "note": "登録のないアドレスなら何も保存しない。",
+      "data": {
+        "result": {
+          "committed": true,
+          "linkCreated": true
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "browser",
+      "type": "response",
+      "label": "メールを確認してください",
+      "note": "登録の有無にかかわらず同じ応答を返す。応答の違いから、誰が登録しているかを探られないようにする。",
+      "terms": [
+        "login-link"
+      ],
+      "data": {
+        "start": "HTTP/1.1 202 Accepted",
+        "body": {
+          "message": "ログイン用のリンクを送りました。メールを確認してください"
+        },
+        "ui": {
+          "message": "aoi@example.com にリンクを送りました（15分間有効）"
+        }
+      }
+    },
+    {
+      "from": "queue",
+      "to": "worker",
+      "type": "async",
+      "via": "event",
+      "label": "ログインのメールを取り出す",
+      "note": "申込の確認メールと同じ仕組みで送る。",
+      "terms": [
+        "outbox"
+      ],
+      "data": {
+        "job": {
+          "id": "msg_login_aoi",
+          "type": "login.link",
+          "attempt": 1
+        }
+      }
+    },
+    {
+      "from": "worker",
+      "to": "mail",
+      "type": "request",
+      "via": "external-api",
+      "label": "リンクをメールで送る",
+      "note": "トークンを復号してリンクに入れる。リンクを知っている人はログインできるので、ログには書かない。",
+      "terms": [
+        "login-link"
+      ],
+      "data": {
+        "start": "POST https://mail.tsudoi.example/messages",
+        "headers": {
+          "Idempotency-Key": "msg_login_aoi"
+        },
+        "body": {
+          "to": "aoi@example.com",
+          "template": "login-link",
+          "link": "https://tsudoi.example/login/callback?token=<トークン>",
+          "expiresInMinutes": 15
+        }
+      }
+    },
+    {
+      "from": "mail",
+      "to": "worker",
+      "type": "response",
+      "label": "202 受け付けた",
+      "note": "配送待ちの行は送信済みにする（省略）。",
+      "data": {
+        "start": "HTTP/1.1 202 Accepted",
+        "body": {
+          "messageId": "mail_demo_login"
+        }
+      }
+    },
+    {
+      "from": "browser",
+      "to": "api",
+      "type": "request",
+      "via": "http",
+      "label": "メールのリンクを開く",
+      "note": "アオイさんがメールのリンクを押す。",
+      "terms": [
+        "login-link"
+      ],
+      "data": {
+        "start": "GET /login/callback?token=<トークン> HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi.example"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "リンクを使用済みにする",
+      "note": "未使用で期限内のリンクだけを使用済みにし、同じ文でセッションを作る。同じリンクは二度使えない。",
+      "terms": [
+        "login-link"
+      ],
+      "data": {
+        "sql": "WITH link AS (\n  UPDATE login_links SET used_at = now()\n  WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()\n  RETURNING person_id, next\n), session AS (\n  INSERT INTO sessions (id_hash, person_id, expires_at)\n  SELECT $2, person_id, now() + interval '30 days' FROM link\n)\nSELECT person_id, next FROM link;",
+        "params": [
+          "sha256(<トークン>)",
+          "sha256(<セッション ID>)"
+        ]
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "本人が分かった",
+      "note": "リンクは有効だった。",
+      "data": {
+        "rows": [
+          {
+            "person_id": "person_aoi",
+            "next": "/events/evt_print"
+          }
+        ]
+      }
+    },
+    {
+      "from": "api",
+      "to": "browser",
+      "type": "response",
+      "label": "Cookie を付けて戻す",
+      "note": "セッション ID は JavaScript から読めない Cookie に入れ、申込ページへ戻す。以後の申込リクエストはこの Cookie で本人を確かめる。",
+      "terms": [
+        "login-link"
+      ],
+      "data": {
+        "start": "HTTP/1.1 303 See Other",
+        "headers": {
+          "Location": "/events/evt_print",
+          "Set-Cookie": "session=<セッション ID>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000",
+          "Cache-Control": "no-store"
+        }
+      }
+    }
+  ]
+}

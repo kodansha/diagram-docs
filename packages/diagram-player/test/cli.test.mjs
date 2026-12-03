@@ -13,7 +13,7 @@ const messages = out => out.issues.map(i => `${i.level}:${i.path}:${i.message}`)
 test('the bundled example is valid', () => {
   const { code, out } = cli('../../examples/tsudoi/docs/dev/flows');
   assert.equal(code, 0);
-  assert.equal(out.checked, 13);
+  assert.equal(out.checked, 17);
   assert.deepEqual(out.issues, []);
 });
 
