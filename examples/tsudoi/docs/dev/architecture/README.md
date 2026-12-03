@@ -7,13 +7,13 @@ terms: [reservation, outbox]
 
 # 全体の構成
 
-## 同じ地図で、違う流れを見る
+## 同じ構成図で、違う流れを見る
 
 ```flow
 reservation seat-race waitlist-offer accept-offer notification-retry
 ```
 
-最初は「残り1席に申し込む」。次に「メールが失敗しても申込は消えない」へ切り替えてみてください。同じ地図の上で、使うノードと通信の色が変わります。「使わない部分も表示」で全体の位置関係へ戻れます。
+最初は「残り1席に申し込む」。次に「メールが失敗しても申込は消えない」へ切り替えてみてください。同じ構成図の上で、使うノードと通信の色が変わります。「使わない部分も表示」で全体の位置関係へ戻れます。
 
 ## 箱ごとの役割
 
@@ -39,4 +39,4 @@ APIが成功を返すのはDBへの保存後（[9](../flows/reservation.json#ste
 
 ## 読む順番を変えても追える
 
-図から[Outbox](../flows/glossary.json#outbox)を開けば、このサンプルでの使い方と注意点を読めます。APIの中の判断と保存をさらに分けたいときは、[別の地図](transaction.md)へ進んでください。
+図から[Outbox](../flows/glossary.json#outbox)を開けば、このサンプルでの使い方と注意点を読めます。APIの中で判断と保存がどう分かれるかは、[申込APIの中](transaction.md)で見られます。
