@@ -26,6 +26,7 @@ diagram-docs は 2 つのパッケージでできています。
 | 「上から順に見て、最初に当てはまったもので決まる」判定を比べる | `kind: "decision"` の JSON と ` ```decision ` | [受付の判定](admission.md) |
 | 状態の移り変わりを、筋書きで再生する | `kind: "states"` の JSON と ` ```states ` | [キャンセル待ち](waitlist.md#同じ案内から違う結末へ) |
 | 図のノードから用語の解説を開く | `glossary.json` | 図のノードを押す。一覧は用語集のページ |
+| 関係するページをまとめ、メニューで開け閉めする | フォルダに `README.md` と下のページを置く | メニューの「全体の構成」の横のボタン（下に[申込APIの中](architecture/transaction.md)） |
 | 本文から特定のステップへ飛ぶ | `[5](flows/reservation.json#step-5)` のようなリンク | [最後の1席](reservation.md)の本文の番号 |
 | GitHub で元の Markdown を読む人にも、図の形を見せる | ` ```states ` の直後に ` ```mermaid ` を置く。サイトでは描かず、GitHub では Mermaid の図になる | [キャンセル待ち](waitlist.md)の元の Markdown |
 
@@ -123,9 +124,10 @@ npx skills experimental_sync -a claude-code -a codex -y
 
 | ファイル | 役割 |
 |---|---|
-| `diagram-docs.config.mjs` | サイトの設定（名前・フォルダ・流れの並び） |
+| `diagram-docs.config.mjs` | サイトの設定（名前・フォルダ・流れの並び・メニューの見出し） |
 | `examples/tsudoi/docs/dev/*.md` | 各ページ。`README.md` がトップページで、そこからのリンクの順がメニューの順になる |
-| `examples/tsudoi/docs/dev/flows/system.json` | アプリケーションの構成図。[全体の構成](architecture.md)などの流れで使う |
+| `examples/tsudoi/docs/dev/architecture/` | フォルダにまとめたページ。`README.md` が全体の構成、その下に申込APIの中 |
+| `examples/tsudoi/docs/dev/flows/system.json` | アプリケーションの構成図。[全体の構成](architecture/README.md)などの流れで使う |
 | `examples/tsudoi/docs/dev/flows/system-aws.json` | AWS の構成図。[トップ](README.md)と[AWS 構成の詳細](aws-architecture.md)で使う |
 | `examples/tsudoi/docs/dev/flows/*.json` | 流れ・判定・状態の図と、用語集 |
 | `.github/workflows/pages.yml` | main への push で書き出し、GitHub Pages に出す |

@@ -105,7 +105,8 @@ async function alignmentSubject(t, path) {
   return { page, frame, misalign, noAlignment };
 }
 
-for (const path of ['flows.html', 'architecture.html', 'reservation.html']) {
+// architecture/ is a folder's README page, which has no .html redirect, so it is opened by its directory URL.
+for (const path of ['flows.html', 'architecture/', 'reservation.html']) {
   test(`${path}: non-interactive areas align the whole flow section below the header`, async t => {
     const { page, frame, misalign } = await alignmentSubject(t, path);
     const areas = [
@@ -963,7 +964,8 @@ test('directory diagrams use carried JSON after navigation without fetching it f
   const page = await pageFor(t, 'glossary/');
   const requests = [];
   page.on('request', req => { if (new URL(req.url()).pathname.endsWith('.json')) requests.push(req.url()); });
-  for (const path of ['flows/', 'reservation/', 'admission/', 'waitlist/', 'transaction/']) {
+  // architecture/transaction/ sits one folder deeper, so its JSON base differs from the others.
+  for (const path of ['flows/', 'reservation/', 'admission/', 'waitlist/', 'architecture/', 'architecture/transaction/']) {
     await page.locator(`.side a[href$="/${path}"]`).click();
     await page.waitForURL(u => u.pathname === mount + path);
     if (path === 'admission/') await page.locator('decision-player .dp').first().waitFor();
@@ -1058,7 +1060,7 @@ test('state boxes grow around centered labels and transitions end at the new edg
 
 // Every diagram in the published sample must load, including the second map inside the API.
 test('the fictional sample renders all diagrams and its cases and scenarios remain operable', async t => {
-  for (const path of ['architecture/', 'aws-architecture/', 'reservation/', 'admission/', 'waitlist/', 'notifications/', 'transaction/']) {
+  for (const path of ['architecture/', 'aws-architecture/', 'reservation/', 'admission/', 'waitlist/', 'notifications/', 'architecture/transaction/']) {
     const page = await pageFor(t, path);
     for (const player of await page.locator('flow-player, decision-player, states-player').all()) {
       await player.locator('.fp, .dp, .sp').waitFor();

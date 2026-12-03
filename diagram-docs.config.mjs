@@ -8,9 +8,11 @@ export default {
   // 各ページの下に、元の Markdown への GitHub のリンクを出す
   repoUrl: 'https://github.com/kodansha/diagram-docs',
   // メニューの見出しの順。用語集は「参照」に入る
-  groups: ['はじめに', '構成', '流れ', '仕組み', '参照'],
+  groups: ['はじめに', '構成', '機能ごとの流れ', '仕組み', '参照'],
   brandColors: '#1748bf',
   flowsPage: {
+    // 「すべての流れを再生」も、機能ごとの流れの見出しに入れる
+    group: '機能ごとの流れ',
     summary: '最後の1席、キャンセル待ち、通知の失敗。同じ地図で流れを切り替え、通信内容と判断の理由を追う。',
   },
 };
