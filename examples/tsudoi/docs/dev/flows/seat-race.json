@@ -32,7 +32,7 @@
       "to": "db",
       "type": "request",
       "label": "同じイベントをロックする",
-      "note": "アオイさんがまだ処理中なら、その取引が終わるまでここで待つ。",
+      "note": "アオイさんがまだ処理中なら、そのトランザクションが終わるまでここで待つ。",
       "data": {
         "sql": "BEGIN;\nSELECT capacity, confirmed, held FROM events\nWHERE id = $1 FOR UPDATE;",
         "params": [
@@ -48,7 +48,7 @@
       "to": "api",
       "type": "response",
       "label": "残席はもう0だった",
-      "note": "アオイさんの取引後は確定12名。画面に残っていた「残り1席」を信用しない。",
+      "note": "アオイさんのトランザクション後は確定12名。画面に残っていた「残り1席」を信用しない。",
       "data": {
         "rows": [
           {
@@ -95,7 +95,7 @@
       "to": "db",
       "type": "request",
       "label": "待ち順を保存する",
-      "note": "席数は変えずに待ち順1番を保存する。申込と結果の記録はロックを保持した同じ取引内で行う。",
+      "note": "席数は変えずに待ち順1番を保存する。申込と結果の記録はロックを保持した同じトランザクション内で行う。",
       "data": {
         "sql": "INSERT INTO reservations (id, event_id, participant_id, status, position)\nVALUES ('res_minato', 'evt_print', 'person_minato', 'waiting', 1);\nINSERT INTO request_results (participant_id, request_key, response) VALUES ($1, $2, $3);\nCOMMIT;",
         "params": [

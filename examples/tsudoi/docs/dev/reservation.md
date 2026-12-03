@@ -14,7 +14,7 @@ terms: [seat-lock, idempotency, outbox]
 
 - 申込リクエストには操作キーがある（[1](flows/reservation.json#step-1)）。同じボタン操作の再送を区別する。
 - 残席の確認はロックを取った後（[5](flows/reservation.json#step-5)）。返ってきた行には `confirmed: 11` と `held: 0` がある。
-- 申込と通知予定を一緒に保存する（[7](flows/reservation.json#step-7)）。SQLタブを開くと、同じ取引で行うことが分かる。
+- 申込と通知予定を一緒に保存する（[7](flows/reservation.json#step-7)）。SQLタブを開くと、同じトランザクションで行うことが分かる。
 - `201 Created` には `status: confirmed` と `notification: queued` が並ぶ（[9](flows/reservation.json#step-9)）。確定と配信は別の状態。
 
 構成図では「どこを通るか」、シーケンス図では「何を待って返すか」を見比べられます。

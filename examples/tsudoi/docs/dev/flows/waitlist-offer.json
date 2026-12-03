@@ -30,7 +30,7 @@
       "from": "api",
       "to": "db",
       "type": "request",
-      "label": "取消と繰り上げを一つの取引に",
+      "label": "取消と繰り上げを一つのトランザクションに",
       "note": "イベント行をロックし、本人の申込をconfirmed→cancelledにする。確定数を1減らし、最も早いwaitingを選ぶ。",
       "data": {
         "sql": "BEGIN;\nSELECT id FROM events WHERE id = 'evt_print' FOR UPDATE;\nUPDATE reservations SET status = 'cancelled'\nWHERE id = 'res_aoi' AND status = 'confirmed';\nUPDATE events SET confirmed = confirmed - 1 WHERE id = 'evt_print';\nSELECT id FROM reservations WHERE event_id = 'evt_print'\nAND status = 'waiting' ORDER BY position LIMIT 1;"
@@ -67,7 +67,7 @@
       "to": "db",
       "type": "request",
       "label": "20分間の案内枠を取り置く",
-      "note": "waiting→offeredへ進め、heldを1増やす。一般申込からはこの席を空きとして扱わない。通知も同じ取引で残す。",
+      "note": "waiting→offeredへ進め、heldを1増やす。一般申込からはこの席を空きとして扱わない。通知も同じトランザクションで残す。",
       "data": {
         "sql": "UPDATE reservations SET status = 'offered',\n  offer_until = now() + interval '20 minutes' WHERE id = 'res_minato';\nUPDATE events SET held = held + 1 WHERE id = 'evt_print';\nINSERT INTO outbox (id, type, reservation_id)\nVALUES ('msg_offer_01', 'reservation.offered', 'res_minato');\nCOMMIT;",
         "result": {
@@ -102,7 +102,7 @@
       "from": "queue",
       "to": "worker",
       "type": "async",
-      "label": "案内メールの仕事を受け取る",
+      "label": "未送信の案内メールを取り出す",
       "note": "Outboxの未送信行をワーカーが取得する。",
       "data": {
         "job": {
@@ -155,7 +155,7 @@
       "to": "mail",
       "type": "request",
       "label": "参加できることを知らせる",
-      "note": "実在しない配信サービスへの例。メッセージIDを再送時にも使い、同じメールを重複配信しない契約としている。",
+      "note": "実在しない配信サービスへの例。メッセージIDを配信キーとして再送時にも使い、同じメールを重複配信しない契約としている。",
       "data": {
         "start": "POST https://mail.tsudoi.example/messages",
         "headers": {

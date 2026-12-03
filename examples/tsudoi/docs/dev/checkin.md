@@ -12,8 +12,8 @@ terms: [check-in, reservation]
 
 [キャンセル待ち](waitlist.md)から参加確定になったミナトさんが、当日の受付に来ました。上の図を再生し、「通信内容を表示」をオンにしてください。
 
-- 確認と更新は、条件付きの UPDATE 一文で行う（[2](flows/checkin.json#step-2)）。`status = 'confirmed'` の行だけが `checked_in` になる。
-- 先に読んでから書くと、2台が同時に「まだ受付していない」と読んでしまう。一文にすると、更新できるのは片方だけです。
+- 確認と更新は、条件付きの UPDATE 文1つで行う（[2](flows/checkin.json#step-2)）。`status = 'confirmed'` の行だけが `checked_in` になる。
+- 先に読んでから書くと、2台が同時に「まだ受付していない」と読んでしまう。UPDATE 文1つにまとめると、更新できるのは片方だけになる。
 
 ## 2台目でもう一度読む
 

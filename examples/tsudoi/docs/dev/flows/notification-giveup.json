@@ -30,7 +30,7 @@
       "to": "mail",
       "type": "request",
       "via": "external-api",
-      "label": "同じ通知キーで送る",
+      "label": "同じ配信キーで送る",
       "note": "1回目・2回目と同じ Idempotency-Key で送る。",
       "terms": [
         "idempotency"
@@ -181,7 +181,7 @@
       "type": "request",
       "via": "SQL",
       "label": "配送待ちに戻す",
-      "note": "同じ行を配送待ちに戻し、誰がなぜ戻したかを同じ取引で記録する。新しい通知は作らない。",
+      "note": "同じ行を配送待ちに戻し、誰がなぜ戻したかを同じトランザクションで記録する。新しい通知は作らない。",
       "terms": [
         "outbox"
       ],
@@ -232,7 +232,7 @@
       "to": "mail",
       "type": "request",
       "via": "external-api",
-      "label": "同じ通知キーで送る",
+      "label": "同じ配信キーで送る",
       "note": "キーは変えない。障害中に実は受理されていた場合も、配信サービスが同じ送信として扱う。キーの有効期間（この配信 API では 24 時間）を過ぎると新しい送信になる。",
       "terms": [
         "idempotency",
