@@ -15,6 +15,6 @@
     "release": "sh scripts/pnpm.sh build && changeset publish"
   },
   "devDependencies": {
-    "@changesets/cli": "2.29.7"
+    "@changesets/cli": "3.1.0"
   }
 }
