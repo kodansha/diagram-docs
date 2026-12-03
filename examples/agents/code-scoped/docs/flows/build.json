@@ -1,5 +1,5 @@
 {
-  "$schema": "../../node_modules/@kodansha/diagram-player/schema/flow.schema.json",
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
   "specVersion": 1,
   "system": "system.json",
   "id": "build",

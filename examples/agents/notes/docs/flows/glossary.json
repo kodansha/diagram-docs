@@ -1,5 +1,5 @@
 {
-  "$schema": "../../node_modules/@kodansha/diagram-player/schema/glossary.schema.json",
+  "$schema": "../../../../../packages/diagram-player/schema/glossary.schema.json",
   "specVersion": 1,
   "terms": [
     {
@@ -31,7 +31,7 @@
       ],
       "pitfalls": [
         "「期限ちょうどに押したのに断られた」という問い合わせが来うる。判定は `承諾時刻 < 期限`（`<=` ではない）。",
-        "20 分の根拠は「メールに気づくまで 30 分は欲しい」と「長いと次の人が困る」の折衷。有料イベントで決済を待つ場合に収まるかは未決（2026 年 5 月に決める）。"
+        "20 分の根拠は「メールに気づくまで 30 分は欲しい」と「長いと次の人が困る」の折衷。有料イベントで決済を待つ場合に収まるかは未決（2027 年 5 月に決める）。"
       ],
       "checked": "2026-12-03"
     },

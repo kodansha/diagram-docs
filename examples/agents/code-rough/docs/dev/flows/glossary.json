@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../node_modules/@kodansha/diagram-player/schema/glossary.schema.json",
+  "$schema": "../../../../../../packages/diagram-player/schema/glossary.schema.json",
   "specVersion": 1,
   "terms": [
     {

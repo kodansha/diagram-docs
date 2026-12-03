@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../node_modules/@kodansha/diagram-player/schema/decision.schema.json",
+  "$schema": "../../../../../../packages/diagram-player/schema/decision.schema.json",
   "specVersion": 1,
   "kind": "decision",
   "id": "link-kind",

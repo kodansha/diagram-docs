@@ -27,3 +27,7 @@ link-kind
 :::rule
 図の例は [test/docs-diagrams.test.mjs](../../packages/diagram-docs/test/docs-diagrams.test.mjs) が本物の `classifyHref` に通して確かめている。規則を変えたら、図の JSON とこの表も同じ PR で直す。
 :::
+
+:::note 公開時の注記（人が追記）
+このテストは、エージェントが作業したリポジトリでは通っていた。この例のフォルダに置いただけで、import 先の `../src/markdown.mjs` も無いため、ここでは実行していない。
+:::

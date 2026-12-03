@@ -1,5 +1,5 @@
 {
-  "$schema": "../../node_modules/@kodansha/diagram-player/schema/states.schema.json",
+  "$schema": "../../../../../packages/diagram-player/schema/states.schema.json",
   "specVersion": 1,
   "kind": "states",
   "id": "roadmap-2027h1",

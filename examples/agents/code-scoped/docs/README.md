@@ -56,12 +56,15 @@ site/
 
 ## この資料を直すとき
 
-元は `docs/`（ページ）と `docs/flows/`（図と用語集）。設定はリポジトリの一番上の `diagram-docs.config.mjs`。
+元は `docs/`（ページ）と `docs/flows/`（図と用語集）。設定は `examples/agents/code-scoped/diagram-docs.config.mjs`。
+
+<!-- 公開時に人が直した: この例を examples/agents/code-scoped/ に移したので、リポジトリの一番上で実行する手順にした -->
 
 ```bash
-npx diagram-player validate docs/flows
-npx diagram-docs build
-npx diagram-docs dev      # http://localhost:4400/
+# リポジトリの一番上で（先に pnpm build で diagram-player を作っておく）
+node packages/diagram-player/dist/cli.js validate examples/agents/code-scoped/docs/flows
+node packages/diagram-docs/bin/diagram-docs.mjs build --config examples/agents/code-scoped/diagram-docs.config.mjs
+node packages/diagram-docs/bin/diagram-docs.mjs dev --config examples/agents/code-scoped/diagram-docs.config.mjs      # http://localhost:4400/
 ```
 
 `packages/diagram-docs/src` を変えたら、同じ変更で図の該当するステップも直す。
