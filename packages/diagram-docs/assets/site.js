@@ -31,7 +31,8 @@
     list?.toggleAttribute('data-folded', !open);
   };
   side?.addEventListener('click', e => {
-    const btn = e.target.closest('.side-toggle');
+    // A foldable heading's name toggles it too: it is not a link.
+    const btn = e.target.closest('.side-toggle') ?? e.target.closest('.side-section')?.querySelector('.side-toggle');
     if (btn) setBranch(btn, btn.getAttribute('aria-expanded') !== 'true');
   });
   /** Open the folders above the current page; leave the rest as the reader left them. */

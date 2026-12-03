@@ -26,12 +26,39 @@ export const DEFAULT_GROUPS = ['はじめに', '流れ', '仕組み', '参照', 
  * @property {string} [logo]           Image for the header and the browser tab (svg, png, …). Default: none.
  * @property {string[]} [brandColors]  1–3 CSS colors for the site's name (a gradient when more than one) and the menu button.
  *                                     Default: the link color.
- * @property {string[]} [groups]       Menu groups in order. The first holds the top page; the last takes pages without a known kind.
+ * @property {Array<string|MenuSection>} [groups]  Menu groups in order. The first holds the top page; the last takes pages
+ *                                     without a known kind. An object makes a heading the reader can fold (see MenuSection).
  * @property {{ title?: string, summary?: string, group?: string }} [flowsPage]  The page that plays every flow on the main map.
  * @property {number} [devPort]        Port for `diagram-docs dev`. Default: 4400.
  * @property {string} root             Folder the other paths are relative to: the repository root, so links to code
  *                                     line up with the repository. Default: the config file's folder. Relative to it.
  */
+
+/**
+ * A heading the reader can fold. Without `groups`, it holds its own pages (`kind: name`). With `groups`, it holds its own
+ * pages first, then those groups under it, each with its heading. `open` (default true) is how it starts; a heading
+ * holding the current page always starts open.
+ * @typedef {{ name: string, open?: boolean, groups?: string[] }} MenuSection
+ */
+
+/**
+ * The menu's headings from `groups`, and the groups pages are filed under (`kind`), in menu order.
+ * @returns {{ menu: { name: string, fold: boolean, open: boolean, groups: string[] }[], groups: string[] }}
+ */
+function menuGroups(entries, file) {
+  const menu = entries.map(e => {
+    if (typeof e === 'string' && e) return { name: e, fold: false, open: true, groups: [] };
+    const bad = !e || typeof e !== 'object' || typeof e.name !== 'string' || !e.name
+      || (e.groups != null && !(Array.isArray(e.groups) && e.groups.every(g => typeof g === 'string' && g)))
+      || (e.open != null && typeof e.open !== 'boolean');
+    if (bad) throw new Error(`${file}: groups には見出しの名前か、{ name: '見出し', open: true, groups: ['下の見出し'] } を並べてください`);
+    return { name: e.name, fold: true, open: e.open ?? true, groups: [...(e.groups ?? [])] };
+  });
+  const groups = menu.flatMap(m => [m.name, ...m.groups]);
+  const twice = groups.find((g, i) => groups.indexOf(g) !== i);
+  if (twice) throw new Error(`${file}: groups に「${twice}」が 2 回あります`);
+  return { menu, groups };
+}
 
 /** Find the config: the given file, or the first config file in `cwd` or a folder above it. */
 export function findConfig(cwd = process.cwd(), file) {
@@ -56,7 +83,7 @@ export async function loadConfig(file) {
 export function normalizeConfig(raw, root, file = 'config') {
   const missing = ['title', 'sourceDir', 'outDir'].filter(k => typeof raw?.[k] !== 'string' || !raw[k]);
   if (missing.length) throw new Error(`${file}: ${missing.join(', ')} を書いてください`);
-  const groups = raw.groups?.length ? [...raw.groups] : [...DEFAULT_GROUPS];
+  const { menu, groups } = menuGroups(raw.groups?.length ? raw.groups : DEFAULT_GROUPS, file);
   const flowsGroup = raw.flowsPage?.group ?? (groups.includes('流れ') ? '流れ' : groups[0]);
   if (!groups.includes(flowsGroup)) throw new Error(`${file}: flowsPage.group "${flowsGroup}" が groups にありません`);
   const brandColors = raw.brandColors == null ? null : [].concat(raw.brandColors);
@@ -73,6 +100,7 @@ export function normalizeConfig(raw, root, file = 'config') {
     brandColors: brandColors && [0, 1, 2].map(i => brandColors[Math.min(i, brandColors.length - 1)].trim()),
     root: resolve(root, raw.root ?? '.'),
     groups,
+    menu,
     flowOrder: raw.flowOrder ?? [],
     repoUrl: raw.repoUrl?.replace(/\/$/, '') ?? null,
     branch: raw.branch ?? 'main',

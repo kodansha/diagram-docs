@@ -14,8 +14,10 @@ function brandName(title) {
  * is that page or one of them. Folding needs the script (the page marks <html> with "js" first thing): without it,
  * every page stays in the menu and the toggles are not shown. When a group holds only one folder's top page and its
  * pages, the group's heading is that page's link and toggle. A site without folders gets the same flat lists as before.
+ * A heading the config makes foldable (an object in `groups`) gets a toggle over its own pages and the groups under it;
+ * it starts as the config says, and open when it holds the current page.
  */
-function menu(groups, nav, current, root) {
+function menu(sections, nav, current, root) {
   const byFile = new Map(nav.map(n => [n.file, n]));
   // The current page and the folder pages above it.
   const openPath = new Set();
@@ -38,7 +40,8 @@ function menu(groups, nav, current, root) {
     const { toggle, list } = fold(n, n.title, children, childrenOf);
     return `<li class="side-branch"><div class="side-row">${link(n)}${toggle}</div>${list}</li>`;
   };
-  return groups.map(g => {
+  // One group's pages, with its heading unless `bare` (the pages of a foldable heading sit right under it).
+  const group = (g, bare = false) => {
     const items = nav.filter(n => n.group === g);
     if (!items.length) return '';
     const files = new Set(items.map(n => n.file));
@@ -50,7 +53,7 @@ function menu(groups, nav, current, root) {
       else roots.push(n);
     }
     // A group that is one folder's top page and its pages: the heading itself goes to that page and folds them.
-    if (roots.length === 1 && roots[0].folderTop) {
+    if (!bare && roots.length === 1 && roots[0].folderTop) {
       const [n] = roots;
       const children = childrenOf.get(n.file) ?? [];
       // No pages under it yet: the heading is just the link, with nothing to fold.
@@ -58,7 +61,19 @@ function menu(groups, nav, current, root) {
       const { toggle, list } = fold(n, g, children, childrenOf, 'side-children side-group-children');
       return `<p class="side-group side-row">${link(n, g)}${toggle}</p>${list}`;
     }
-    return `<p class="side-group">${esc(g)}</p><ul>${roots.map(n => item(n, childrenOf)).join('')}</ul>`;
+    const list = `<ul>${roots.map(n => item(n, childrenOf)).join('')}</ul>`;
+    return bare ? list : `<p class="side-group">${esc(g)}</p>${list}`;
+  };
+  const currentGroup = nav.find(n => n.file === current)?.group;
+  return sections.map(sec => {
+    if (!sec.fold) return group(sec.name);
+    const inner = group(sec.name, true) + sec.groups.map(g => group(g)).join('');
+    if (!inner) return '';
+    const open = sec.open || sec.name === currentGroup || sec.groups.includes(currentGroup);
+    const id = `side:branch-${++branches}`;
+    return `<p class="side-group side-section side-row"><span class="side-section-name">${esc(sec.name)}</span>`
+      + `<button class="side-toggle" type="button" aria-expanded="${open}" aria-controls="${id}" aria-label="${esc(sec.name)} の下のページ"></button></p>`
+      + `<div class="side-children side-group-children side-section-children" id="${id}"${open ? '' : ' data-folded'}>${inner}</div>`;
   }).join('');
 }
 
@@ -123,7 +138,7 @@ ${site.brandColors ? `<style>:root{${site.brandColors.map((c, i) => `--brand-${i
   <button class="menu-btn" type="button" aria-label="メニュー" aria-expanded="false"><span></span><span></span><span></span></button>
 </header>
 <div class="layout">
-  <nav class="side" aria-label="ページ">${menu(site.groups, nav, page.file, root)}</nav>
+  <nav class="side" aria-label="ページ">${menu(site.menu ?? site.groups.map(name => ({ name, fold: false, open: true, groups: [] })), nav, page.file, root)}</nav>
   <main>
     ${hero(page, site, root)}
     ${flowFiles ? `<script type="application/json" data-flow-files>${flowFiles}</script>` : ''}

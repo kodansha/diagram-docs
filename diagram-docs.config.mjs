@@ -7,8 +7,12 @@ export default {
   outDir: 'packages/diagram-docs/dist',
   // 各ページの下に、元の Markdown への GitHub のリンクを出す
   repoUrl: 'https://github.com/kodansha/diagram-docs',
-  // メニューの見出しの順。用語集は「参照」に入る
-  groups: ['はじめに', '構成', '機能ごとの流れ', '仕組み', '参照'],
+  // メニューの見出し。diagram-docs の説明（はじめに）と、題材「つどい」の資料（デモ）を分ける。
+  // どちらも開け閉めでき、最初は開いている。用語集は「参照」に入る
+  groups: [
+    { name: 'はじめに' },
+    { name: 'デモ', groups: ['構成', '機能ごとの流れ', '仕組み', '参照'] },
+  ],
   brandColors: '#1748bf',
   flowsPage: {
     // 「すべての流れを再生」も、機能ごとの流れの見出しに入れる

@@ -975,6 +975,20 @@ test('directory diagrams use carried JSON after navigation without fetching it f
   assert.deepEqual(requests, []);
 });
 
+test('a foldable heading folds its groups, by its name or its toggle', async t => {
+  const page = await pageFor(t, '');
+  const toggle = page.getByRole('button', { name: 'デモ の下のページ' });
+  const inside = page.locator('.side a[href$="/reservation/"]');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(await inside.isVisible(), true);
+  await page.locator('.side-section-name', { hasText: 'デモ' }).click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await inside.isVisible(), false);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(await inside.isVisible(), true);
+});
+
 test('moving between the root and directories never loads the site script twice', async t => {
   const page = await pageFor(t, '');
   const requests = [];
