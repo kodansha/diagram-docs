@@ -1,0 +1,36 @@
+{
+  "$schema": "../../../node_modules/@kodansha/diagram-player/schema/system.schema.json",
+  "specVersion": 1,
+  "name": "diagram-docs",
+  "glossary": "glossary.json",
+  "layers": [
+    { "id": "reader", "label": "人・ブラウザ" },
+    { "id": "cli", "label": "コマンド" },
+    { "id": "core", "label": "ビルド" },
+    { "id": "render", "label": "ページを作る" },
+    { "id": "files", "label": "ファイル" }
+  ],
+  "nodes": [
+    { "id": "developer", "label": "書き手", "tech": "ターミナル・エディタ", "icon": "user", "layer": "reader", "row": 0 },
+    { "id": "browser", "label": "ブラウザ", "tech": "読み手", "icon": "browser", "layer": "reader", "row": 1 },
+    { "id": "site-js", "label": "site.js", "tech": "assets/site.js", "icon": "code", "layer": "reader", "row": 2 },
+
+    { "id": "cli", "label": "CLI", "tech": "bin/diagram-docs.mjs", "icon": "server", "layer": "cli", "row": 0 },
+    { "id": "config", "label": "設定の読み込み", "tech": "src/config.mjs", "icon": "function", "layer": "cli", "row": 1, "terms": ["config"] },
+    { "id": "dev", "label": "開発サーバー", "tech": "src/dev.mjs", "icon": "server", "layer": "cli", "row": 2 },
+
+    { "id": "run", "label": "runBuild", "tech": "src/run.mjs", "icon": "function", "layer": "core", "row": 0 },
+    { "id": "build", "label": "build", "tech": "src/build.mjs", "icon": "function", "layer": "core", "row": 1, "terms": ["staged-swap"] },
+    { "id": "check", "label": "checkOutput", "tech": "src/check.mjs", "icon": "lock", "layer": "core", "row": 2, "terms": ["output-limits"] },
+
+    { "id": "markdown", "label": "renderPage", "tech": "src/markdown.mjs", "icon": "function", "layer": "render", "row": 0, "terms": ["front-matter"] },
+    { "id": "template", "label": "pageHtml", "tech": "src/template.mjs", "icon": "function", "layer": "render", "row": 1, "terms": ["carried-files"] },
+    { "id": "glossary-page", "label": "glossaryPage", "tech": "src/glossary-page.mjs", "icon": "function", "layer": "render", "row": 2 },
+    { "id": "search-index", "label": "searchIndex", "tech": "src/search-index.mjs", "icon": "function", "layer": "render", "row": 3 },
+
+    { "id": "config-file", "label": "設定ファイル", "tech": "diagram-docs.config.mjs", "icon": "tag", "layer": "files", "row": 0, "terms": ["config"] },
+    { "id": "sources", "label": "元の資料", "tech": "sourceDir の .md / flowsDir の .json", "icon": "code", "layer": "files", "row": 1 },
+    { "id": "player", "label": "diagram-player", "tech": "@kodansha/diagram-player", "icon": "worker", "layer": "files", "row": 2 },
+    { "id": "out", "label": "出力", "tech": "outDir（静的サイト）", "icon": "cdn", "layer": "files", "row": 3, "terms": ["output-limits"] }
+  ]
+}

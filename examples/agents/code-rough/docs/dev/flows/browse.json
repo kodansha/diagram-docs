@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../node_modules/@kodansha/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "browse",
+  "title": "書き出したサイトを読む",
+  "summary": "静的ホスティングに置いたサイトを開き、用語を見て、検索し、ほかのページへ移るまで。どれもサーバー側の処理は無く、site.js がブラウザで行う。",
+  "steps": [
+    {
+      "from": "browser", "to": "out", "type": "request", "via": "http",
+      "label": "ページを開く",
+      "note": "ページの URL はディレクトリ形式（build/）で、ホストが build/index.html を返す。参照はすべて相対なので、ルートでもサブディレクトリでも動く。",
+      "data": { "start": "GET /docs/build/ HTTP/1.1" }
+    },
+    {
+      "from": "out", "to": "browser", "type": "response",
+      "label": "図の JSON を埋め込んだ HTML",
+      "note": "図のあるページだけが assets/diagram-player.js を読む。図の JSON はページの中にあるので、プレーヤーは取りに行かずに描ける。",
+      "terms": ["carried-files"],
+      "data": { "start": "HTTP/1.1 200 OK", "code": "<script type=\"module\" src=\"../assets/diagram-player.js\"></script>\n<script src=\"../assets/site.js\" defer></script>\n…\n<script type=\"application/json\" data-flow-files>{…}</script>" }
+    },
+    {
+      "from": "browser", "to": "site-js", "type": "request", "via": "in-function",
+      "label": "メニューと本文を動かす",
+      "note": "メニューの開け閉め、目次の現在位置、図を大きく見るボタン、ステップへのリンク（同じページの図をそのステップへ動かす）を付ける。ページごとの仕掛けは AbortController でまとめ、ページを移るときに一度に外す。",
+      "data": { "start": "initPage(page.signal)" }
+    },
+    {
+      "from": "site-js", "to": "site-js", "type": "internal", "via": "in-function",
+      "label": "用語の解説を出す",
+      "note": "用語のチップに乗ると吹き出しを出す。用語集はまずページに埋め込まれたもの（data-flow-files）から探し、無いページでだけ flows/glossary.json を取りに行く。一度読めばそのウィンドウでは使い回す。",
+      "terms": ["carried-files"],
+      "data": { "start": "loadTerms()", "result": "carriedGlossary() ?? fetch('flows/glossary.json')" }
+    },
+    {
+      "from": "site-js", "to": "out", "type": "request", "via": "http",
+      "label": "検索の索引を読む",
+      "note": "検索窓に初めて触れたときに一度だけ読む。全角・半角と大文字・小文字をそろえてから、空白で区切った言葉をすべて含む見出しを探す。",
+      "data": { "start": "GET /docs/assets/search.json HTTP/1.1" }
+    },
+    {
+      "from": "out", "to": "site-js", "type": "response",
+      "label": "全ページの本文",
+      "data": { "start": "HTTP/1.1 200 OK", "body": { "pages": [{ "t": "build の仕組み", "u": "build/", "g": "仕組み", "s": [{ "h": "", "a": "", "x": "…" }] }] } }
+    },
+    {
+      "from": "site-js", "to": "out", "type": "request", "via": "http",
+      "label": "リンクに乗ったら先に読む",
+      "note": "サイト内のページへのリンクに乗る・触れる・フォーカスすると、そのページの HTML を取りに行っておく。押したときにはもう届いていることが多い。",
+      "data": { "start": "GET /docs/dev-server/ HTTP/1.1" }
+    },
+    {
+      "from": "site-js", "to": "browser", "type": "response",
+      "label": "<main> だけ差し替える",
+      "note": "読み込み直さずに <main> を新しいページのものに替え、pushState で URL を進める。メニューの開閉とスクロール位置はそのまま、図のプレーヤーも読み直さない。新しいページに要る script（初めての図のページなら diagram-player.js）だけ足す。HTML でない・枠が違うなど差し替えられないときは普通に移る。",
+      "data": { "start": "go(url, { push: true })", "result": "document.startViewTransition(swap)" }
+    }
+  ]
+}

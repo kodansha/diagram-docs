@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../node_modules/@kodansha/diagram-player/schema/glossary.schema.json",
+  "specVersion": 1,
+  "terms": [
+    {
+      "id": "config",
+      "title": "設定ファイル",
+      "subtitle": "diagram-docs.config.mjs",
+      "summary": "どのフォルダの Markdown と図から、どこへサイトを書き出すかを決める ES モジュール。",
+      "about": "export default でオブジェクトを返す。必須は title・sourceDir・outDir の 3 つで、図を使うなら flowsDir も書く。",
+      "here": "CLI は今いるフォルダから上へこのファイルを探す。パスはすべて設定ファイルのあるフォルダ（root）からの相対。読み込んだ後に normalizeConfig が既定値を埋めるので、ほかのコードは各項目があるものとして書かれている。",
+      "pitfalls": "root はリポジトリの一番上にしておく。コードへのリンクは root からのパスで GitHub の URL を作るので、ずれるとリンクが外れる。",
+      "links": [{ "label": "設定ガイド", "url": "https://github.com/kodansha/diagram-docs/blob/main/packages/diagram-docs/docs/configuration.md" }],
+      "checked": "2026-12-03"
+    },
+    {
+      "id": "front-matter",
+      "title": "front matter",
+      "summary": "ページの先頭の --- で囲んだ部分。メニューの見出しや要約、ページの頭に出す図を決める。",
+      "about": "kind・nav・summary・checked・flow・code・terms を書ける。GitHub では表として見える。",
+      "here": "YAML のライブラリは使わず、parseFrontMatter が `key: value`、`key: [a, b]`、`- item` の行だけを読む。",
+      "pitfalls": "値の後ろに # のコメントを書くと値の一部になる。flow や terms の id が合わなくなり、ビルドが止まる。",
+      "checked": "2026-12-03"
+    },
+    {
+      "id": "carried-files",
+      "title": "埋め込まれた図の定義",
+      "subtitle": "data-flow-files",
+      "summary": "各ページが使う図の JSON と用語集を、そのページの HTML の中に入れておく仕組み。",
+      "about": "ページの <script type=\"application/json\" data-flow-files> に、パスをキーにして流れ・構成図・用語集の JSON を入れる。構成図のアイコン画像は data: URL にする。",
+      "here": "ファイルごとに認証するホストやキャッシュの効きにくいホストでも、図を出すまでに JSON を何本も順に取りに行かずに済む。site.js の用語の吹き出しもまずここを見る。",
+      "pitfalls": "同じ JSON を使うページが多いと、その分だけ HTML が大きくなる。flows/ にも JSON はコピーされるが、ページが読むのは埋め込んだ方。",
+      "checked": "2026-12-03"
+    },
+    {
+      "id": "staged-swap",
+      "title": "一時フォルダと入れ替え",
+      "summary": "サイトを一時フォルダに全部作ってから、outDir と rename で入れ替えるやり方。",
+      "about": "outDir の隣に .docs-build-XXXX を作り、site/ に書き、出力の制約を確かめてから、古い outDir を previous へ退けて site を outDir にする。",
+      "here": "途中で失敗しても前回成功したサイトが残る。dev ではこのおかげで、書きかけで壊れた Markdown を保存しても、ブラウザには直前のページが出続ける。",
+      "pitfalls": "一時フォルダは outDir の親に作る（同じファイルシステムの中で rename するため）。親フォルダに書き込めないと失敗する。",
+      "checked": "2026-12-03"
+    },
+    {
+      "id": "output-limits",
+      "title": "出力の制約",
+      "summary": "書き出したサイトが守る決まり。ファイル数・名前・階層・種類。",
+      "about": "100 ファイルまで、直下に index.html、階層は 10 段まで、名前は英数字と _ - . 空白だけ、拡張子は HTML・CSS・JS・JSON・画像・フォント・動画・音声のうち許したものだけ。",
+      "here": "既にある配信先との互換のために固定している。build では違反でビルドを止め、dev では表示だけして書き出す。",
+      "pitfalls": "htmlRedirects: true にすると、ページ 1 つにつき移動用の .html が 1 つ増え、100 ファイルに数える。flowsDir の画像も 1 枚ずつ数える。",
+      "checked": "2026-12-03"
+    }
+  ]
+}

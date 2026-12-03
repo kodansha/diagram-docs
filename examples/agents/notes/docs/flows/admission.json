@@ -1,0 +1,137 @@
+{
+  "$schema": "../../node_modules/@kodansha/diagram-player/schema/decision.schema.json",
+  "specVersion": 1,
+  "kind": "decision",
+  "id": "admission",
+  "title": "申込の判定",
+  "summary": "申込ボタンが押されたときの判定。上から順に見て、最初に当てはまった段で決まる（2026-10-07 の定例で合意した 7 段）。",
+  "glossary": "glossary.json",
+  "resultLabels": { "value": "結果" },
+  "inputsTitle": "申込のときに見る値",
+  "inputs": [
+    { "key": "cancelled", "label": "イベント中止", "note": "イベントが中止になっているか。" },
+    {
+      "key": "period",
+      "label": "受付期間",
+      "note": "今が受付期間のどこにいるか。",
+      "values": [
+        { "match": { "period": "before" }, "note": "受付開始前" },
+        { "match": { "period": "open" }, "note": "受付中" },
+        { "match": { "period": "after" }, "note": "受付終了後" }
+      ]
+    },
+    { "key": "alreadyApplied", "label": "申込済み", "note": "この人の申込がもうあるか。" },
+    { "key": "remainingSeats", "label": "残席", "note": "定員 − 確定 − 取り置き。", "term": "remaining-seats" },
+    { "key": "waiting", "label": "待っている人数", "note": "待ち順に並んでいる人数。", "term": "waitlist-order" },
+    { "key": "wantsWaitlist", "label": "キャンセル待ち希望", "note": "申込のとき、満席ならキャンセル待ちに入ることを選んでいるか。" }
+  ],
+  "rules": [
+    {
+      "id": "cancelled",
+      "when": "イベントが中止",
+      "then": "受付しない",
+      "outcome": "pass",
+      "why": "中止のイベントには、期間や席に関係なく申し込めない。何より先に見る。"
+    },
+    {
+      "id": "before-open",
+      "when": "受付開始前",
+      "then": "開始前の案内を出す",
+      "outcome": "pass",
+      "why": "開始前と終了後は案内の文言が違うので、別の段にする。"
+    },
+    {
+      "id": "after-close",
+      "when": "受付終了後",
+      "then": "終了の案内を出す",
+      "outcome": "pass"
+    },
+    {
+      "id": "already-applied",
+      "when": "この人の申込がもうある",
+      "then": "その申込を返す",
+      "outcome": "pass",
+      "why": "満席より先に見る。自分のチケットを見たくて申込ボタンを押した人を「満席」で断らないため。"
+    },
+    {
+      "id": "seat-free",
+      "when": "`残席 > 0` かつ待っている人がいない",
+      "then": "席を確保する",
+      "outcome": "pass",
+      "terms": ["remaining-seats"]
+    },
+    {
+      "id": "seat-but-queue",
+      "when": "`残席 > 0` だが待っている人がいて、キャンセル待ちを希望",
+      "then": "待ち順に並ぶ",
+      "outcome": "pass",
+      "why": "空いた席は待ち順の人に先に回す。10/20 の改修前はここを見ておらず、キャンセルで空いた瞬間に一般の申込が席を取っていた。",
+      "terms": ["waitlist-order"]
+    },
+    {
+      "id": "full-waitlist",
+      "when": "満席で、キャンセル待ちを希望",
+      "then": "待ち順に並ぶ",
+      "outcome": "pass",
+      "terms": ["waitlist-order"]
+    },
+    {
+      "id": "full",
+      "when": "それ以外",
+      "then": "満席と伝える",
+      "outcome": "pass",
+      "why": "席が空いていても待っている人がいて、キャンセル待ちを希望していない申込もここに来る。"
+    }
+  ],
+  "cases": [
+    {
+      "id": "cancelled-event",
+      "label": "中止のイベントに申し込む",
+      "input": { "cancelled": true, "period": "open", "alreadyApplied": false, "remainingSeats": 10, "waiting": 0, "wantsWaitlist": false },
+      "rule": "cancelled",
+      "expect": { "value": "受付しない" }
+    },
+    {
+      "id": "too-early",
+      "label": "受付開始前に申し込む",
+      "input": { "cancelled": false, "period": "before", "alreadyApplied": false, "remainingSeats": 30, "waiting": 0, "wantsWaitlist": false },
+      "rule": "before-open",
+      "expect": { "value": "開始前の案内" }
+    },
+    {
+      "id": "own-ticket-when-full",
+      "label": "満席だが、自分のチケットを見に来た",
+      "input": { "cancelled": false, "period": "open", "alreadyApplied": true, "remainingSeats": 0, "waiting": 4, "wantsWaitlist": false },
+      "rule": "already-applied",
+      "expect": { "value": "その人の申込を返す（満席でも断らない）" }
+    },
+    {
+      "id": "normal",
+      "label": "席が空いていて、誰も待っていない",
+      "input": { "cancelled": false, "period": "open", "alreadyApplied": false, "remainingSeats": 3, "waiting": 0, "wantsWaitlist": false },
+      "rule": "seat-free",
+      "expect": { "value": "席を確保する" }
+    },
+    {
+      "id": "seat-freed-but-queue",
+      "label": "キャンセルで 1 席空いた瞬間に一般の申込（希望あり）",
+      "input": { "cancelled": false, "period": "open", "alreadyApplied": false, "remainingSeats": 1, "waiting": 2, "wantsWaitlist": true },
+      "rule": "seat-but-queue",
+      "expect": { "value": "待ち順に並ぶ。空いた席は待ち順 1 番の人に案内" }
+    },
+    {
+      "id": "full-with-waitlist",
+      "label": "満席でキャンセル待ちを希望",
+      "input": { "cancelled": false, "period": "open", "alreadyApplied": false, "remainingSeats": 0, "waiting": 0, "wantsWaitlist": true },
+      "rule": "full-waitlist",
+      "expect": { "value": "待ち順に並ぶ" }
+    },
+    {
+      "id": "seat-freed-no-waitlist",
+      "label": "1 席空いているが待っている人がいて、希望なし",
+      "input": { "cancelled": false, "period": "open", "alreadyApplied": false, "remainingSeats": 1, "waiting": 2, "wantsWaitlist": false },
+      "rule": "full",
+      "expect": { "value": "満席と伝える" }
+    }
+  ]
+}

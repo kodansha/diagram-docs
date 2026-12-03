@@ -37,3 +37,4 @@ jobs:
       # diagram-player を作ってから、架空の見本資料（examples/tsudoi）を作り、出力の制約も確かめる
       - run: pnpm build
       - run: pnpm validate:example
+      - run: pnpm build:examples

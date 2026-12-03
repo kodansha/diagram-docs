@@ -1,0 +1,95 @@
+{
+  "$schema": "../../node_modules/@kodansha/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "dev-save",
+  "title": "dev で保存したとき",
+  "summary": "diagram-docs dev が動いている間に Markdown を保存すると、変更を 120 ms まとめてから別プロセスで build し直し、成功したときだけブラウザを読み直させる。",
+  "steps": [
+    {
+      "from": "developer", "to": "md", "type": "request", "via": "manual",
+      "label": "Markdown を保存する",
+      "note": "dev は起動時に 1 回 build してから、sourceDir・flowsDir・このパッケージの src と assets・diagram-player のフォルダを fs.watch（recursive）で見ている。設定ファイルは、エディタが保存時にファイルを置き換えることがあるので、ファイルでなくフォルダを見て名前で判断する。",
+      "data": { "start": "docs/build.md を保存", "ui": "エディタで ⌘S" }
+    },
+    {
+      "from": "md", "to": "dev", "type": "async", "via": "event",
+      "label": "変更が通知される",
+      "data": { "start": "fs.watch: change docs/build.md", "event": { "eventType": "change", "filename": "build.md" } }
+    },
+    {
+      "from": "dev", "to": "dev", "type": "internal", "via": "in-function",
+      "label": "120 ms 待ってまとめる",
+      "note": "エディタは 1 回の保存で何度も書くことがあるので、通知のたびにタイマーを掛け直し、最後の通知から 120 ms 経ってから 1 回だけ作り直す。",
+      "data": { "start": "clearTimeout(timer); timer = setTimeout(() => rebuild('docs/build.md'), 120)" }
+    },
+    {
+      "from": "dev", "to": "bin", "type": "request", "via": "子プロセス",
+      "label": "別プロセスで build --dev",
+      "note": "同じプロセスで build を呼ばず、毎回 node で CLI を起動し直す（spawnSync）。設定ファイルや src/*.mjs を直したときも、新しいコードと設定で作り直されるようにするため。書き出し先は OS の一時フォルダの diagram-docs-dev-<設定ファイルのパスの sha1 の 8 桁>。リポジトリの outDir とは別なので、dev を動かしたまま build も実行できる。",
+      "data": {
+        "start": "spawnSync(node, [bin, 'build', '--dev', '--out', out, '--config', configFile], { cwd: site.root })",
+        "command": "node packages/diagram-docs/bin/diagram-docs.mjs build --dev --out $TMPDIR/diagram-docs-dev-3f9a1c2b --config /path/to/repo/diagram-docs.config.mjs"
+      }
+    },
+    {
+      "from": "bin", "to": "config", "type": "request", "via": "in-function",
+      "label": "設定を読み直す",
+      "note": "以降は build の流れと同じ。新しいプロセスなので、設定ファイルの変更もここで反映される。",
+      "data": { "start": "loadConfig('/path/to/repo/diagram-docs.config.mjs')" }
+    },
+    {
+      "from": "config", "to": "bin", "type": "response",
+      "label": "SiteConfig"
+    },
+    {
+      "from": "bin", "to": "run", "type": "request", "via": "in-function",
+      "label": "runBuild({ dev: true, outDir: tmp })",
+      "data": { "start": "runBuild({ site, outDir: '$TMPDIR/diagram-docs-dev-3f9a1c2b', dev: true })" }
+    },
+    {
+      "from": "run", "to": "build", "type": "request", "via": "in-function",
+      "label": "build({ dev: true })",
+      "note": "dev: true の違いは 2 つだけ。各ページの最後に EventSource('/__reload') のスクリプトが入ること、出力の制約に引っかかっても止めずに表示だけすること。Markdown の知らない id やリンク切れは、dev でも例外になって作り直しに失敗する。",
+      "data": { "start": "build({ site, dev: true, outDir, validateOutput })" }
+    },
+    {
+      "from": "build", "to": "dev-out", "type": "request", "via": "in-function",
+      "label": "作業フォルダで作って入れ替える",
+      "note": "build と同じく、一時フォルダの隣の作業フォルダで全部を作ってから rename で入れ替える。作り直しに失敗しても、開発サーバーは前に成功したサイトを出し続けられる。",
+      "terms": ["staged-swap"],
+      "data": { "start": "renameSync(staged, '$TMPDIR/diagram-docs-dev-3f9a1c2b')" }
+    },
+    {
+      "from": "run", "to": "dev", "type": "response",
+      "label": "終了コードと出力",
+      "note": "dev は子プロセスの stderr をそのまま表示する。終了コードが 0 以外なら、ここで終わる（ブラウザは読み直さない）。0 なら、時刻・件数・きっかけになったファイルを 1 行出す。",
+      "data": { "start": "status: 0", "result": "18:42:07 /var/folders/…/diagram-docs-dev-3f9a1c2b に 13 ファイルを書き出しました（出力上限 100）（docs/build.md）" }
+    },
+    {
+      "from": "dev", "to": "browser", "type": "async", "via": "event",
+      "label": "reload を送る",
+      "note": "ページは開いたときに /__reload へ EventSource でつないでいる（Server-Sent Events）。dev はつながっているすべてのブラウザに reload を 1 行送る。",
+      "terms": ["live-reload"],
+      "data": { "start": "GET /__reload（つなぎっぱなし）", "headers": { "Content-Type": "text/event-stream", "Cache-Control": "no-store" }, "body": "data: reload\n\n" }
+    },
+    {
+      "from": "browser", "to": "dev", "type": "request", "via": "http",
+      "label": "ページを読み直す",
+      "note": "location.reload()。/build のようにフォルダを指す URL に末尾の / が無ければ 302 で /build/ に移す。静的ホスティングと同じふるまいにして、相対参照が dev と本番で同じに解決されるようにするため。",
+      "data": { "start": "GET /build/ HTTP/1.1", "headers": { "Host": "localhost:4400" } }
+    },
+    {
+      "from": "dev", "to": "dev-out", "type": "request", "via": "in-function",
+      "label": "ファイルを読む",
+      "note": "/ で終わる URL は index.html を足す。書き出し先の外を指すパスや、無いファイルは 404。",
+      "data": { "start": "createReadStream('$TMPDIR/diagram-docs-dev-3f9a1c2b/build/index.html')" }
+    },
+    {
+      "from": "dev", "to": "browser", "type": "response",
+      "label": "200 新しいページ",
+      "note": "Cache-Control: no-store を付け、ブラウザが古い CSS や JSON を使わないようにする。",
+      "data": { "start": "HTTP/1.1 200 OK", "headers": { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
+    }
+  ]
+}

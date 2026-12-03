@@ -1,6 +1,6 @@
 name: Pages
 
-# 見本の資料（examples/tsudoi）を diagram-docs で書き出し、GitHub Pages に出す。
+# 見本の資料（examples/tsudoi）と、エージェントが作った資料（examples/agents）を書き出し、GitHub Pages に出す。
 # 公開先: https://kodansha.github.io/diagram-docs/
 on:
   push:
@@ -29,6 +29,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # diagram-player を作り、見本の資料を packages/diagram-docs/dist に書き出す
       - run: pnpm build
+      # エージェントが作った資料を dist/examples/ に書き出す（build の後で）
+      - run: pnpm build:examples
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: packages/diagram-docs/dist

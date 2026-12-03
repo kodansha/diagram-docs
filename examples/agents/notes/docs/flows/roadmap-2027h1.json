@@ -1,0 +1,89 @@
+{
+  "$schema": "../../node_modules/@kodansha/diagram-player/schema/states.schema.json",
+  "specVersion": 1,
+  "kind": "states",
+  "id": "roadmap-2027h1",
+  "title": "来期（2027 年 1〜6 月）のロードマップ",
+  "summary": "左から順に作る。矢印は「前のものが無いと次が困る」前提の関係（2026-11-04 の定例で合意）。",
+  "glossary": "glossary.json",
+  "states": [
+    {
+      "id": "waitlist",
+      "label": "キャンセル待ちの改修（済）",
+      "tone": "ok",
+      "pos": { "col": 0, "row": 0 },
+      "screen": "2026-10-20 リリース。取り置き期限切れは週 5 件ほど、問い合わせはゼロに。",
+      "terms": ["hold"]
+    },
+    {
+      "id": "resend",
+      "label": "1月 通知の手動再送",
+      "tone": "progress",
+      "pos": { "col": 1, "row": 0 },
+      "screen": "3 回失敗で配送失敗にして止め、管理画面から送り直せる。配信キーは同じ。誰がいつ送り直したかを記録。",
+      "person": "担当：田中",
+      "terms": ["delivery-failed", "delivery-key"]
+    },
+    {
+      "id": "checkin",
+      "label": "2月 当日の受付アプリ",
+      "tone": "progress",
+      "pos": { "col": 2, "row": 0 },
+      "screen": "スタッフのスマホでチケットの QR を読む。2 台で同じチケットを読んでも入場は 1 回。オフライン対応はしない。",
+      "person": "担当：鈴木・田中"
+    },
+    {
+      "id": "login",
+      "label": "3〜4月 メールリンクのログイン",
+      "tone": "progress",
+      "pos": { "col": 3, "row": 0 },
+      "screen": "パスワードをやめる。リンクは 15 分有効で 1 回だけ。トークンは DB に平文で置かず KMS を使う。",
+      "person": "担当：田中"
+    },
+    {
+      "id": "paid",
+      "label": "5〜6月 有料イベント（決済）",
+      "tone": "wait",
+      "pos": { "col": 4, "row": 0 },
+      "screen": "調査段階。決済代行を選ぶところから。",
+      "person": "担当：佐藤・田中。未決：取り置き中に決済を待つか、決済してから確定か（5 月に決める）。",
+      "terms": ["hold"]
+    }
+  ],
+  "start": {
+    "to": "waitlist",
+    "label": "今期（〜2026 年 12 月）"
+  },
+  "transitions": [
+    {
+      "id": "to-resend",
+      "from": "waitlist",
+      "to": "resend",
+      "label": "確認メールが届かない件",
+      "when": "配信サービスの障害時に 3 回の再試行で止まり、手で送り直せなかった"
+    },
+    {
+      "id": "to-checkin",
+      "from": "resend",
+      "to": "checkin",
+      "label": "チケットのメールが届く前提",
+      "when": "メールが届いていないと受付で困るので、手動再送を先に入れる"
+    },
+    {
+      "id": "to-login",
+      "from": "checkin",
+      "to": "login",
+      "label": "次の順番"
+    },
+    {
+      "id": "to-paid",
+      "from": "login",
+      "to": "paid",
+      "label": "本人確認に使う",
+      "when": "決済の本人確認にメールリンクのログインを使うので、ログインを先に切り替える"
+    }
+  ],
+  "scenarios": [
+    { "id": "plan", "label": "来期の順番", "steps": ["to-resend", "to-checkin", "to-login", "to-paid"] }
+  ]
+}

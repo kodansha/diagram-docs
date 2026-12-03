@@ -1,0 +1,1 @@
+packages/diagram-docs のコードを読んで、`diagram-docs build` を実行したときに、設定の読み込みから HTML の書き出しまで、何がどの順で動くかを開発者向けの資料にして。構成図を 1 つと、build の流れ、dev でファイルを保存したときの流れを入れて。

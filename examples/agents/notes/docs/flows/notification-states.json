@@ -1,0 +1,80 @@
+{
+  "$schema": "../../node_modules/@kodansha/diagram-player/schema/states.schema.json",
+  "specVersion": 1,
+  "kind": "states",
+  "id": "notification-states",
+  "title": "通知の送信と手動再送",
+  "summary": "確認メールなどの通知が届くまで。管理画面からの手動再送は 2027 年 1 月に入れる予定（2026-11-04 の定例で合意）。",
+  "glossary": "glossary.json",
+  "states": [
+    {
+      "id": "sending",
+      "label": "送信中",
+      "tone": "progress",
+      "pos": { "col": 0, "row": 0 },
+      "job": "配信サービスに送る。失敗したら再試行する（3 回まで）。",
+      "terms": ["delivery-key"]
+    },
+    {
+      "id": "sent",
+      "label": "送信済み",
+      "tone": "ok",
+      "pos": { "col": 1, "row": 0 }
+    },
+    {
+      "id": "failed",
+      "label": "配送失敗",
+      "tone": "error",
+      "pos": { "col": 1, "row": 1 },
+      "screen": "管理画面に配送失敗として出る（1 月から）。",
+      "person": "管理者が送り直す。24 時間を過ぎていたら、配信サービスで届いたかを先に確かめる。",
+      "terms": ["delivery-failed", "delivery-key"]
+    }
+  ],
+  "start": {
+    "to": "sending",
+    "label": "通知を出す（申込の確定など）",
+    "does": ["配信キーを決める"]
+  },
+  "transitions": [
+    {
+      "id": "deliver",
+      "from": "sending",
+      "to": "sent",
+      "by": "job",
+      "label": "送れた"
+    },
+    {
+      "id": "retry",
+      "from": "sending",
+      "to": "sending",
+      "by": "job",
+      "label": "失敗して再試行",
+      "when": "失敗が 3 回に届くまで",
+      "does": ["同じ配信キーで送り直す"]
+    },
+    {
+      "id": "give-up",
+      "from": "sending",
+      "to": "failed",
+      "by": "job",
+      "label": "3 回失敗",
+      "does": ["自動の送信を止める"]
+    },
+    {
+      "id": "resend",
+      "from": "failed",
+      "to": "sending",
+      "by": "person",
+      "label": "管理画面から送り直す",
+      "when": "2027 年 1 月から。今は手で送り直せない",
+      "does": ["最初と同じ配信キーで送る（24 時間以内なら、実は届いていても二重にならない）"],
+      "log": "誰がいつ送り直したか"
+    }
+  ],
+  "scenarios": [
+    { "id": "ok", "label": "1 回で届く", "steps": ["deliver"] },
+    { "id": "retry-ok", "label": "1 回失敗して、再試行で届く", "steps": ["retry", "deliver"] },
+    { "id": "outage", "label": "配信サービスの障害で止まり、管理画面から送り直す", "steps": ["retry", "retry", "give-up", "resend", "deliver"] }
+  ]
+}

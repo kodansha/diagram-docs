@@ -1,0 +1,120 @@
+{
+  "$schema": "../../node_modules/@kodansha/diagram-player/schema/states.schema.json",
+  "specVersion": 1,
+  "kind": "states",
+  "id": "waitlist-states",
+  "title": "キャンセル待ちの状態",
+  "summary": "キャンセル待ちに入ってから、席が確定するか待ち順から外れるまで。取り置きは 20 分（2026-10-07 の定例で決定）。",
+  "glossary": "glossary.json",
+  "states": [
+    {
+      "id": "waiting",
+      "label": "待ち順",
+      "tone": "wait",
+      "pos": { "col": 0, "row": 0 },
+      "screen": "キャンセル待ち中であること。",
+      "person": "空きが出るのを待つ。",
+      "terms": ["waitlist-order"]
+    },
+    {
+      "id": "offered",
+      "label": "案内中（取り置き）",
+      "tone": "progress",
+      "pos": { "col": 1, "row": 0 },
+      "screen": "承諾・辞退のボタンと、取り置きの残り時間。",
+      "job": "期限（案内から 20 分）を過ぎたら期限切れにして、次の人に案内する。",
+      "person": "期限より前に承諾するか、辞退する。",
+      "terms": ["hold", "remaining-seats"]
+    },
+    {
+      "id": "confirmed",
+      "label": "確定",
+      "tone": "ok",
+      "pos": { "col": 2, "row": 0 },
+      "screen": "チケット。"
+    },
+    {
+      "id": "declined",
+      "label": "辞退",
+      "tone": "error",
+      "pos": { "col": 2, "row": 1 }
+    },
+    {
+      "id": "expired",
+      "label": "期限切れ",
+      "tone": "error",
+      "pos": { "col": 1, "row": 1 },
+      "screen": "期限が切れたこと。",
+      "person": "まだ行きたければ、もう一度キャンセル待ちに入る（新しく並び直し）。",
+      "terms": ["waitlist-order"]
+    }
+  ],
+  "start": {
+    "to": "waiting",
+    "label": "満席の申込でキャンセル待ちを選ぶ",
+    "does": ["待ち順に並ぶ（申込の判定の 5・6 段目）"]
+  },
+  "transitions": [
+    {
+      "id": "offer",
+      "from": "waiting",
+      "to": "offered",
+      "by": "job",
+      "label": "空きが出て 1 番になる",
+      "when": "キャンセルなどで席が空き、待ち順 1 番のとき",
+      "does": ["席を 20 分取り置く", "取り置いた席は残席から引く（一般の申込からは空きに見せない）"],
+      "notify": "空きの案内"
+    },
+    {
+      "id": "accept",
+      "from": "offered",
+      "to": "confirmed",
+      "by": "person",
+      "label": "期限より前に承諾",
+      "when": "承諾時刻 < 期限",
+      "does": ["取り置きを確定にする"]
+    },
+    {
+      "id": "accept-at-deadline",
+      "from": "offered",
+      "to": "expired",
+      "by": "person",
+      "label": "期限ちょうどに承諾",
+      "when": "承諾時刻 ≥ 期限",
+      "does": ["承諾は無効。期限切れとして扱う", "次の人に案内する"]
+    },
+    {
+      "id": "expire",
+      "from": "offered",
+      "to": "expired",
+      "by": "job",
+      "label": "20 分過ぎる",
+      "when": "期限を過ぎても承諾が無い",
+      "does": ["待ち順から外す", "次の人に案内する"]
+    },
+    {
+      "id": "decline",
+      "from": "offered",
+      "to": "declined",
+      "by": "person",
+      "label": "辞退",
+      "does": ["すぐ次の人に案内する"]
+    },
+    {
+      "id": "rejoin",
+      "from": "expired",
+      "to": "waiting",
+      "by": "person",
+      "label": "もう一度並ぶ",
+      "when": "まだキャンセル待ちを受け付けているとき",
+      "does": ["新しく待ち順に並ぶ（前の順番は戻らない）"]
+    }
+  ],
+  "scenarios": [
+    { "id": "happy", "label": "案内を受けて承諾する", "steps": ["offer", "accept"] },
+    { "id": "too-late", "label": "気づかず 20 分過ぎる", "steps": ["offer", "expire"] },
+    { "id": "just-at-deadline", "label": "期限ちょうどに承諾を押す", "steps": ["offer", "accept-at-deadline"] },
+    { "id": "decline", "label": "辞退して次の人へ", "steps": ["offer", "decline"] },
+    { "id": "rejoin", "label": "期限切れのあと並び直して、次の空きで確定", "steps": ["offer", "expire", "rejoin", "offer", "accept"] }
+  ]
+}

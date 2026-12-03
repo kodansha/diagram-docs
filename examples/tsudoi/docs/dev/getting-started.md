@@ -1,12 +1,14 @@
 ---
 kind: はじめに
 nav: 5 分で始める
-summary: パッケージを入れて、構成図と流れを 1 つずつ書き、資料サイトを書き出すまで。AI に書かせる方法と、図だけを使う方法も。
+summary: パッケージと skill を入れ、Claude Code や Codex に資料と図を書かせて、手元で見るまで。仕組みを知るための最小の手書きの例と、図だけを使う方法も。
 ---
 
 # 5 分で始める
 
-## 手で書いて始める
+diagram-docs の図は JSON で書きます。流れ 1 つで数百行、資料全体では千行を超えることも珍しくありません。手で書くのではなく、Claude Code や Codex などのコーディングエージェントに書かせる前提で作っています。
+
+## エージェントに書かせて始める
 
 **1. 入れる**
 
@@ -14,7 +16,39 @@ summary: パッケージを入れて、構成図と流れを 1 つずつ書き�
 pnpm add -D @kodansha/diagram-docs @kodansha/diagram-player
 ```
 
-**2. 設定を置く**（リポジトリのルートに `diagram-docs.config.mjs`）
+**2. skill を入れる**
+
+`@kodansha/diagram-docs` には、エージェントに資料と図の書き方を教える skill が入っています。[skills CLI](https://github.com/vercel-labs/skills) で、入れたパッケージから同期します。
+
+```bash
+npx skills experimental_sync -a claude-code -a codex -y
+```
+
+**3. 頼む**
+
+エージェントに、材料と目的を渡します。
+
+```text
+src/api のコードを読んで、申込を受けてから確認メールを送るまで何がどの順で動くかを、
+開発者向けの資料にして。構成図を 1 つと、申込の流れ、メールが失敗したときの流れを入れて。
+```
+
+エージェントは設定ファイル・構成図と流れの JSON・Markdown を書き、`diagram-player validate` で形式と参照を確かめます。どのくらいの細かさで頼むと何ができるかは、[エージェントへの頼み方](agents.md)に実際の結果を載せています。
+
+**4. 見る・書き出す**
+
+```bash
+pnpm exec diagram-docs dev    # http://localhost:4400/ でプレビュー。保存すると作り直す
+pnpm exec diagram-docs build  # outDir に静的なファイルを書き出す
+```
+
+書き出したフォルダは、そのまま静的ホスティングに置けます。このサイトは GitHub Pages で配信しています。
+
+## 仕組みを知る：最小の構成を手で書く
+
+エージェントが書いたものを読んだり直したりするときのために、いちばん小さい形を手で書いてみます。
+
+**1. 設定を置く**（リポジトリのルートに `diagram-docs.config.mjs`）
 
 ```js
 export default {
@@ -25,7 +59,7 @@ export default {
 };
 ```
 
-**3. 構成図と流れを JSON で書く**（`docs/dev/flows/`）
+**2. 構成図と流れを JSON で書く**（`docs/dev/flows/`）
 
 `system.json` に箱を置き、流れの JSON でステップを並べます。
 
@@ -56,7 +90,7 @@ export default {
 }
 ```
 
-**4. Markdown に埋め込む**（`docs/dev/README.md`）
+**3. Markdown に埋め込む**（`docs/dev/README.md`）
 
 ````md
 # 一覧の取得
@@ -66,24 +100,7 @@ hello
 ```
 ````
 
-**5. 見る・書き出す**
-
-```bash
-pnpm exec diagram-docs dev    # http://localhost:4400/ でプレビュー。保存すると作り直す
-pnpm exec diagram-docs build  # outDir に静的なファイルを書き出す
-```
-
-書き出したフォルダは、そのまま静的ホスティングに置けます。このサイトは GitHub Pages で配信しています。
-
-## JSON を手で書かずに始める
-
-`@kodansha/diagram-docs` には、Claude Code や Codex に資料と図の書き方を教える skill が入っています。パッケージを入れたあと、次のコマンドで skill を同期すると、「この API の申込処理を流れの図にして」のように頼めます。
-
-```bash
-npx skills experimental_sync -a claude-code -a codex -y
-```
-
-書かれた JSON は `diagram-player validate` で形式と参照を確かめられます。
+あとは上と同じく `dev` で見られます。
 
 ## サイトを作らずに図だけ使う
 
