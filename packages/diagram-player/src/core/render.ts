@@ -1,6 +1,6 @@
 import builtinIcons from '../icons/builtin.json';
 import { fitText, G, Layout, NAME_W, nodeTextX, TECH_W, widthOf } from './geometry';
-import { esc, formatData, TAB_LABELS } from './highlight';
+import { esc, formatData, tabLabel } from './highlight';
 import { CSS } from './styles';
 import { VIA_LABELS, type Bundle, type FlowSpec, type IconDef, type Issue, type StepSpec, type TermSpec } from './types';
 
@@ -666,7 +666,7 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
     };
     keys.forEach(k => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'fp-dtab'; b.setAttribute('role', 'tab'); b.dataset.k = k; b.textContent = TAB_LABELS[k] ?? k;
+      b.type = 'button'; b.className = 'fp-dtab'; b.setAttribute('role', 'tab'); b.dataset.k = k; b.textContent = tabLabel(k);
       b.addEventListener('click', () => { target.dataset.pref = k; sel(k); });
       tabs.append(b);
     });

@@ -27,3 +27,8 @@ export const TAB_LABELS: Record<string, string> = {
   command: 'Command', reply: 'Reply', code: 'Code', result: 'Result', job: 'Job', event: 'Event', message: 'Message',
   ui: '画面', cli: 'CLI',
 };
+
+/** A tab's label. A key without a set label keeps its spelling, with a lowercase first letter raised to match the others. */
+export function tabLabel(key: string): string {
+  return TAB_LABELS[key] ?? key.replace(/^[a-z]/, c => c.toUpperCase());
+}

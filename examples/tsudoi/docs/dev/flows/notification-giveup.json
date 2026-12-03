@@ -1,0 +1,283 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system.json",
+  "id": "notification-giveup",
+  "title": "3回失敗したら、スタッフが送り直す",
+  "summary": "配信サービスの障害が長引き、3回目も503。通知は配送失敗で止まり、申込は確定のまま。復旧後にスタッフが管理画面から送り直す。",
+  "steps": [
+    {
+      "from": "clock",
+      "to": "worker",
+      "type": "async",
+      "via": "event",
+      "label": "3回目の時刻になる",
+      "note": "2回目の失敗から60秒後。これが最後の試行になる。",
+      "terms": [
+        "retry"
+      ],
+      "data": {
+        "event": {
+          "type": "outbox.tick",
+          "dueMessage": "msg_aoi",
+          "attempt": 3,
+          "maxAttempts": 3
+        }
+      }
+    },
+    {
+      "from": "worker",
+      "to": "mail",
+      "type": "request",
+      "via": "external-api",
+      "label": "同じ通知キーで送る",
+      "note": "1回目・2回目と同じ Idempotency-Key で送る。",
+      "terms": [
+        "idempotency"
+      ],
+      "data": {
+        "start": "POST https://mail.tsudoi.example/messages",
+        "headers": {
+          "Idempotency-Key": "msg_aoi"
+        },
+        "body": {
+          "to": "aoi@example.com",
+          "template": "reservation-confirmed",
+          "reservationId": "res_aoi"
+        }
+      }
+    },
+    {
+      "from": "mail",
+      "to": "worker",
+      "type": "response",
+      "label": "3回目も503",
+      "note": "配信サービスの障害がまだ続いている。",
+      "data": {
+        "start": "HTTP/1.1 503 Service Unavailable",
+        "headers": {
+          "Retry-After": "600"
+        },
+        "body": {
+          "code": "TEMPORARILY_UNAVAILABLE"
+        }
+      }
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "配送失敗として止める",
+      "note": "これ以上は自動で送らない。最後のエラーを残し、申込の状態には触れない。",
+      "terms": [
+        "retry",
+        "reservation"
+      ],
+      "data": {
+        "sql": "UPDATE outbox\nSET attempts = 3, failed_at = now(),\n    last_error = '503 Service Unavailable',\n    next_attempt_at = NULL\nWHERE id = 'msg_aoi';",
+        "result": {
+          "reservationStatus": "confirmed",
+          "deliveryStatus": "failed"
+        }
+      }
+    },
+    {
+      "from": "staff",
+      "to": "api",
+      "type": "request",
+      "via": "http",
+      "label": "配送失敗の一覧を開く",
+      "note": "スタッフは管理画面で、配送に失敗した通知を確かめる。参加者はマイチケットを開けるので、急ぎの対応は要らない。",
+      "data": {
+        "start": "GET /api/admin/outbox?status=failed HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi.example",
+          "Authorization": "Bearer <スタッフのセッショントークン>"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "失敗した通知を探す",
+      "note": "送信済みでなく、失敗で止まった行を古い順に読む。",
+      "data": {
+        "sql": "SELECT id, type, reservation_id, attempts, last_error, failed_at\nFROM outbox\nWHERE failed_at IS NOT NULL AND sent_at IS NULL\nORDER BY failed_at;"
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "1件あった",
+      "note": "アオイさんの確認メールが残っている。",
+      "data": {
+        "rows": [
+          {
+            "id": "msg_aoi",
+            "type": "reservation.confirmed",
+            "reservation_id": "res_aoi",
+            "attempts": 3,
+            "last_error": "503 Service Unavailable",
+            "failed_at": "2027-03-01T10:03:30+09:00"
+          }
+        ]
+      }
+    },
+    {
+      "from": "api",
+      "to": "staff",
+      "type": "response",
+      "label": "一覧を表示",
+      "note": "申込は確定のまま、通知だけが失敗していることが一目で分かる。",
+      "data": {
+        "start": "HTTP/1.1 200 OK",
+        "body": {
+          "items": [
+            {
+              "id": "msg_aoi",
+              "participant": "アオイ",
+              "reservationStatus": "confirmed",
+              "deliveryStatus": "failed",
+              "attempts": 3,
+              "lastError": "503 Service Unavailable"
+            }
+          ]
+        },
+        "ui": {
+          "heading": "配送に失敗した通知",
+          "row": "アオイ／参加確定の案内／3回失敗（503）",
+          "button": "送り直す"
+        }
+      }
+    },
+    {
+      "from": "staff",
+      "to": "api",
+      "type": "request",
+      "via": "http",
+      "label": "送り直すを押す",
+      "note": "配信サービスの復旧を確かめてから押す。理由は操作ログに残す。",
+      "terms": [
+        "idempotency"
+      ],
+      "data": {
+        "start": "POST /api/admin/outbox/msg_aoi/resend HTTP/1.1",
+        "headers": {
+          "Authorization": "Bearer <スタッフのセッショントークン>",
+          "Idempotency-Key": "ops-resend-msg_aoi-1"
+        },
+        "body": {
+          "reason": "配信サービスの障害が復旧したため"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "配送待ちに戻す",
+      "note": "同じ行を配送待ちに戻し、誰がなぜ戻したかを同じ取引で記録する。新しい通知は作らない。",
+      "terms": [
+        "outbox"
+      ],
+      "data": {
+        "sql": "BEGIN;\nUPDATE outbox\nSET attempts = 0, failed_at = NULL, next_attempt_at = now()\nWHERE id = $1 AND failed_at IS NOT NULL AND sent_at IS NULL;\nINSERT INTO audit_log (actor, action, target, reason)\nVALUES ($2, 'outbox.resend', $1, $3);\nCOMMIT;",
+        "params": [
+          "msg_aoi",
+          "staff_sato",
+          "配信サービスの障害が復旧したため"
+        ]
+      }
+    },
+    {
+      "from": "api",
+      "to": "staff",
+      "type": "response",
+      "label": "202 受け付けた",
+      "note": "送るのはワーカー。管理画面は「配送待ち」に変わる。",
+      "data": {
+        "start": "HTTP/1.1 202 Accepted",
+        "body": {
+          "id": "msg_aoi",
+          "deliveryStatus": "pending"
+        }
+      }
+    },
+    {
+      "from": "queue",
+      "to": "worker",
+      "type": "async",
+      "via": "event",
+      "label": "配送待ちとして取り出す",
+      "note": "次の起動で、ほかの通知と同じように取り出す。",
+      "terms": [
+        "outbox"
+      ],
+      "data": {
+        "job": {
+          "id": "msg_aoi",
+          "type": "reservation.confirmed",
+          "attempt": 1,
+          "resentBy": "staff_sato"
+        }
+      }
+    },
+    {
+      "from": "worker",
+      "to": "mail",
+      "type": "request",
+      "via": "external-api",
+      "label": "同じ通知キーで送る",
+      "note": "キーは変えない。障害中に実は受理されていた場合も、配信サービスが同じ送信として扱う。キーの有効期間（この配信 API では 24 時間）を過ぎると新しい送信になる。",
+      "terms": [
+        "idempotency",
+        "retry"
+      ],
+      "data": {
+        "start": "POST https://mail.tsudoi.example/messages",
+        "headers": {
+          "Idempotency-Key": "msg_aoi"
+        },
+        "body": {
+          "to": "aoi@example.com",
+          "template": "reservation-confirmed",
+          "reservationId": "res_aoi"
+        }
+      }
+    },
+    {
+      "from": "mail",
+      "to": "worker",
+      "type": "response",
+      "label": "202 受け付けた",
+      "note": "今回は配信サービスが受理した。",
+      "data": {
+        "start": "HTTP/1.1 202 Accepted",
+        "body": {
+          "messageId": "mail_demo_03"
+        }
+      }
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "送信済みにする",
+      "note": "通知だけを送信済みにする。管理画面の一覧からも消える。",
+      "data": {
+        "sql": "UPDATE outbox SET sent_at = now(), attempts = 1\nWHERE id = 'msg_aoi';",
+        "result": {
+          "reservationStatus": "confirmed",
+          "deliveryStatus": "sent",
+          "messageId": "mail_demo_03"
+        }
+      }
+    }
+  ]
+}

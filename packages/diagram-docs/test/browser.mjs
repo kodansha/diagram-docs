@@ -714,8 +714,8 @@ async function respond(page, path, data, error = false) {
 }
 
 for (const [tag, fixture] of [['decision-player', 'admission'], ['states-player', 'reservation-states']]) {
-  const spec = JSON.parse(readFileSync(join(site.root, `docs/dev/flows/${fixture}.json`), 'utf8'));
-  const glossary = JSON.parse(readFileSync(join(site.root, 'docs/dev/flows/glossary.json'), 'utf8'));
+  const spec = JSON.parse(readFileSync(join(site.root, site.flowsDir, `${fixture}.json`), 'utf8'));
+  const glossary = JSON.parse(readFileSync(join(site.root, site.flowsDir, 'glossary.json'), 'utf8'));
   const currentSpec = { ...spec, title: 'Current diagram', glossary: 'new-glossary.json' };
   for (const outcome of ['success', 'failure', 'glossary']) {
     test(`${tag}: stale ${outcome} cannot replace the latest diagram or glossary`, async t => {
@@ -993,7 +993,8 @@ test('moving between the root and directories never loads the site script twice'
 test('a height-capped sequence only scrolls across its drawn participants', async t => {
   const page = await pageFor(t, 'aws-architecture/');
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.getByRole('button', { name: '図だけを大きく見る' }).click();
+  // The page's own flow comes first; the page also embeds a second player further down.
+  await page.getByRole('button', { name: '図だけを大きく見る' }).first().click();
   const player = page.locator('#page-flow');
   await player.locator('[data-v="sequence"]').click();
   await player.evaluate(el => el.step(6));
@@ -1017,7 +1018,7 @@ test('state boxes grow around centered labels and transitions end at the new edg
   const page = await pageFor(t);
   await page.setViewportSize({ width: 390, height: 844 });
   await delayedPlayer(page, 'states-player');
-  const spec = JSON.parse(readFileSync(join(site.root, 'docs/dev/flows/reservation-states.json'), 'utf8'));
+  const spec = JSON.parse(readFileSync(join(site.root, site.flowsDir, 'reservation-states.json'), 'utf8'));
   delete spec.glossary;
   const offered = spec.states.find(state => state.id === 'offered');
   offered.label = '案内中・20分取り置き（Waiting for confirmation）';

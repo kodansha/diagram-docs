@@ -44,7 +44,7 @@ docs/flows/
 | `via` | 通り道の札。任意の文字列を表示できる |
 | `terms` | 用語集の id の配列 |
 
-`data` では `headers`・`body`・`sql`・`params`・`rows`・`command`・`reply`・`code`・`result`・`job`・`event` に応じて表示を整える。
+`data` では `headers`・`body`・`sql`・`params`・`rows`・`command`・`reply`・`code`・`result`・`job`・`event` に応じて表示を整える。それ以外のキーもタブになり、値を JSON として表示する。タブ名はキーのままで、先頭が英小文字なら大文字にする（`input` → `Input`）。
 
 `via` の既知の値は `http`（HTTP）・`aws-api`（AWS API）・`in-function`（関数内）・`external-api`（外部 API）・`dns`（DNS）・`event`（イベント）・`manual`（人の作業）。応答には通常付けない。線の色は `type` で決まる。
 

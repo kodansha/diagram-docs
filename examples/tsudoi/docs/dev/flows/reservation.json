@@ -27,7 +27,8 @@
       },
       "terms": [
         "reservation",
-        "idempotency"
+        "idempotency",
+        "login-link"
       ],
       "via": "http"
     },

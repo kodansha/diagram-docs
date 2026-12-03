@@ -1,0 +1,405 @@
+{
+  "$schema": "../../../../../packages/diagram-player/schema/flow.schema.json",
+  "specVersion": 1,
+  "system": "system-aws.json",
+  "id": "aws-timeout",
+  "title": "応答が途切れても、申込は一度だけ",
+  "summary": "DB のロック待ちで、CloudFront が 30 秒で 504 を返す。その後に API は保存を終える。同じ操作キーで送り直すと、保存済みの結果が返る。",
+  "steps": [
+    {
+      "from": "browser",
+      "to": "cdn",
+      "type": "request",
+      "via": "HTTPS",
+      "label": "イベントに申し込む",
+      "note": "参加者が申込を送る。フォームは送信前に操作キーを作り、結果が分かるまで同じキーを持ち続ける。",
+      "terms": [
+        "idempotency"
+      ],
+      "data": {
+        "start": "POST https://tsudoi.example/api/events/evt_print/reservations",
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "demo-aoi-01"
+        },
+        "body": {
+          "participantId": "person_aoi",
+          "waitlist": true
+        }
+      }
+    },
+    {
+      "from": "cdn",
+      "to": "alb",
+      "type": "request",
+      "via": "HTTPS",
+      "label": "ALB へ転送",
+      "note": "/api/* のビヘイビアで ALB へ送る。オリジンの応答タイムアウトは既定の 30 秒のまま。",
+      "terms": [
+        "aws-cloudfront"
+      ],
+      "data": {
+        "start": "POST /api/events/evt_print/reservations HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi.example",
+          "Idempotency-Key": "demo-aoi-01",
+          "X-Amz-Cf-Id": "<CloudFront のリクエスト ID>"
+        },
+        "origin": {
+          "responseTimeout": "30s",
+          "keepaliveTimeout": "5s"
+        }
+      }
+    },
+    {
+      "from": "alb",
+      "to": "api",
+      "type": "request",
+      "via": "HTTP",
+      "label": "申込 API に転送",
+      "note": "ALB の待ち時間（アイドルタイムアウト）は 60 秒。CloudFront より長いので、先にあきらめるのは CloudFront になる。",
+      "terms": [
+        "aws-alb"
+      ],
+      "data": {
+        "start": "POST /api/events/evt_print/reservations HTTP/1.1",
+        "headers": {
+          "Idempotency-Key": "demo-aoi-01",
+          "X-Amzn-Trace-Id": "Root=1-674e5a3b-<ランダム値>"
+        },
+        "target": {
+          "targetGroup": "tsudoi-api",
+          "target": "10.0.11.23:8080",
+          "idleTimeout": "60s"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "ロックを待つ",
+      "note": "管理画面からの定員変更が同じイベントの行を長くロックしていた。申込 API は lock_timeout の 45 秒まで待つ。",
+      "terms": [
+        "seat-lock",
+        "aws-rds"
+      ],
+      "data": {
+        "sql": "BEGIN;\nSET LOCAL lock_timeout = '45s';\nSELECT capacity, confirmed, held\nFROM events WHERE id = $1 FOR UPDATE;",
+        "params": [
+          "evt_print"
+        ],
+        "result": {
+          "waiting": "定員変更の取引が終わるまで"
+        }
+      }
+    },
+    {
+      "from": "cdn",
+      "to": "browser",
+      "type": "response",
+      "label": "504 Gateway Timeout",
+      "note": "30 秒たっても ALB から応答がなく、CloudFront が 504 を返す。ブラウザからは、申込が保存されたかどうか分からない。",
+      "terms": [
+        "aws-cloudfront"
+      ],
+      "data": {
+        "start": "HTTP/1.1 504 Gateway Timeout",
+        "headers": {
+          "Content-Type": "text/html",
+          "X-Cache": "Error from cloudfront",
+          "Via": "1.1 <エッジ>.cloudfront.net (CloudFront)"
+        },
+        "result": {
+          "elapsed": "30.0s",
+          "reason": "オリジンが応答タイムアウトまでに応答しなかった"
+        }
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "32 秒後にロックが取れる",
+      "note": "定員変更の取引が終わり、ロックが取れる。API は CloudFront があきらめたことを知らずに処理を続ける。",
+      "data": {
+        "rows": [
+          {
+            "capacity": 12,
+            "confirmed": 11,
+            "held": 0
+          }
+        ],
+        "result": {
+          "remaining": 1,
+          "waitedMs": 32140
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "申込と操作結果を保存",
+      "note": "通常の申込と同じく、申込・通知予定・操作結果を一つの取引で保存する。操作結果があるので、送り直しても二重にならない。",
+      "terms": [
+        "idempotency",
+        "outbox"
+      ],
+      "data": {
+        "sql": "INSERT INTO reservations (id, event_id, participant_id, status)\nVALUES ('res_aoi', 'evt_print', 'person_aoi', 'confirmed');\nUPDATE events SET confirmed = confirmed + 1 WHERE id = 'evt_print';\nINSERT INTO outbox (id, type, reservation_id)\nVALUES ('msg_aoi', 'reservation.confirmed', 'res_aoi');\nINSERT INTO request_results (participant_id, request_key, response)\nVALUES ($1, $2, $3);\nCOMMIT;",
+        "params": [
+          "person_aoi",
+          "demo-aoi-01",
+          {
+            "id": "res_aoi",
+            "status": "confirmed",
+            "notification": "queued"
+          }
+        ]
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "コミット完了",
+      "note": "参加は確定した。ただし、この結果を待っていた接続はもうない。",
+      "data": {
+        "result": {
+          "committed": true,
+          "reservationId": "res_aoi",
+          "outboxId": "msg_aoi"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "alb",
+      "type": "response",
+      "label": "201 は届かない",
+      "note": "API は 201 を返すが、CloudFront は接続を閉じている。ALB のアクセスログには 460（クライアントが先に接続を閉じた）が残る。",
+      "terms": [
+        "aws-alb"
+      ],
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "body": {
+          "id": "res_aoi",
+          "status": "confirmed",
+          "notification": "queued"
+        },
+        "log": {
+          "elb_status_code": 460,
+          "meaning": "ALB が応答を返す前に、クライアント（CloudFront）が接続を閉じた",
+          "trace_id": "Root=1-674e5a3b-<ランダム値>"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "logs",
+      "type": "async",
+      "via": "ログ",
+      "label": "遅い申込を記録",
+      "note": "API の標準出力も awslogs ドライバーで CloudWatch Logs に送る。トレース ID で ALB のアクセスログと突き合わせ、504 を受けた人の申込が実は確定していたと分かる。",
+      "terms": [
+        "aws-logs"
+      ],
+      "data": {
+        "log": {
+          "logGroup": "/ecs/tsudoi-api",
+          "timestamp": "2026-12-03T01:02:35.410Z"
+        },
+        "event": {
+          "level": "warn",
+          "event": "reservation.slow",
+          "reservationId": "res_aoi",
+          "requestKey": "demo-aoi-01",
+          "durationMs": 33120,
+          "lockWaitMs": 32140,
+          "traceId": "Root=1-674e5a3b-<ランダム値>"
+        }
+      }
+    },
+    {
+      "from": "browser",
+      "to": "browser",
+      "type": "internal",
+      "label": "結果を確かめに送り直す",
+      "note": "画面は「完了したか確認できませんでした」と出し、同じ操作キーのまま送り直す。新しいキーを作ると、別の操作として扱われる。",
+      "terms": [
+        "idempotency"
+      ],
+      "data": {
+        "ui": {
+          "message": "申込が完了したか確認できませんでした",
+          "button": "もう一度送る",
+          "note": "同じ申込として送り直します。二重には申し込まれません"
+        },
+        "code": "// 504 やネットワークエラーでは、操作キーを作り直さない\nawait submit(form, { idempotencyKey: pending.key })"
+      }
+    },
+    {
+      "from": "browser",
+      "to": "cdn",
+      "type": "request",
+      "via": "HTTPS",
+      "label": "同じ操作キーで送り直す",
+      "note": "本文も操作キーも 1 回目と同じ。",
+      "terms": [
+        "idempotency"
+      ],
+      "data": {
+        "start": "POST https://tsudoi.example/api/events/evt_print/reservations",
+        "headers": {
+          "Content-Type": "application/json",
+          "Idempotency-Key": "demo-aoi-01"
+        },
+        "body": {
+          "participantId": "person_aoi",
+          "waitlist": true
+        }
+      }
+    },
+    {
+      "from": "cdn",
+      "to": "alb",
+      "type": "request",
+      "via": "HTTPS",
+      "label": "ALB へ転送",
+      "note": "API の経路はキャッシュしないので、2 回目も ALB まで届く。",
+      "data": {
+        "start": "POST /api/events/evt_print/reservations HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi.example",
+          "Idempotency-Key": "demo-aoi-01",
+          "X-Amz-Cf-Id": "<別のリクエスト ID>"
+        }
+      }
+    },
+    {
+      "from": "alb",
+      "to": "api",
+      "type": "request",
+      "via": "HTTP",
+      "label": "申込 API に転送",
+      "note": "別のタスクに届いてもよい。結果は DB にあるので、どのタスクでも同じ答えを返せる。",
+      "data": {
+        "start": "POST /api/events/evt_print/reservations HTTP/1.1",
+        "headers": {
+          "Idempotency-Key": "demo-aoi-01",
+          "X-Amzn-Trace-Id": "Root=1-674e5a5f-<ランダム値>"
+        },
+        "target": {
+          "targetGroup": "tsudoi-api",
+          "target": "10.0.12.41:8080"
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "type": "request",
+      "via": "SQL",
+      "label": "同じ操作の結果を探す",
+      "note": "ロックを取る前に、参加者と操作キーで保存済みの結果を探す。",
+      "terms": [
+        "idempotency"
+      ],
+      "data": {
+        "sql": "SELECT response FROM request_results\nWHERE participant_id = $1 AND request_key = $2;",
+        "params": [
+          "person_aoi",
+          "demo-aoi-01"
+        ]
+      }
+    },
+    {
+      "from": "db",
+      "to": "api",
+      "type": "response",
+      "label": "保存済みの結果があった",
+      "note": "1 回目の取引で保存した応答が見つかる。席の判定も保存もやり直さない。",
+      "data": {
+        "rows": [
+          {
+            "response": {
+              "id": "res_aoi",
+              "status": "confirmed",
+              "notification": "queued"
+            }
+          }
+        ],
+        "result": {
+          "replayed": true
+        }
+      }
+    },
+    {
+      "from": "api",
+      "to": "alb",
+      "type": "response",
+      "label": "保存済みの 201 を返す",
+      "note": "1 回目と同じ応答を返す。再送だったことはヘッダーで分かるようにする。",
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/reservations/res_aoi",
+          "Idempotent-Replayed": "true",
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "id": "res_aoi",
+          "status": "confirmed",
+          "notification": "queued"
+        }
+      }
+    },
+    {
+      "from": "alb",
+      "to": "cdn",
+      "type": "response",
+      "label": "201 を中継",
+      "note": "今回は CloudFront の接続が開いているので、応答が戻る。",
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "headers": {
+          "Idempotent-Replayed": "true",
+          "Cache-Control": "no-store"
+        },
+        "log": {
+          "elb_status_code": 201,
+          "target_processing_time": 0.012
+        }
+      }
+    },
+    {
+      "from": "cdn",
+      "to": "browser",
+      "type": "response",
+      "label": "参加確定を表示",
+      "note": "参加者には参加確定が 1 件だけ見える。席も確認メールも 1 回分のまま。",
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "headers": {
+          "Idempotent-Replayed": "true",
+          "X-Cache": "Miss from cloudfront"
+        },
+        "body": {
+          "id": "res_aoi",
+          "status": "confirmed",
+          "notification": "queued"
+        },
+        "ui": {
+          "status": "参加確定",
+          "ticket": "TSD-DEMO-AOI",
+          "notification": "送信待ち"
+        }
+      }
+    }
+  ]
+}
