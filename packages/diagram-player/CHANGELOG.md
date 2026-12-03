@@ -1,5 +1,11 @@
 # @kodansha/diagram-player
 
+## 0.6.2
+
+### Patch Changes
+
+- 8e2cb8e: 通信内容のタブ名で、決まった名前のないキー（`input`・`task` など）の先頭を大文字にし、`Headers`・`Body` と見た目をそろえる。
+
 ## 0.6.1
 
 ### Patch Changes
