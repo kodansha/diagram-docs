@@ -117,7 +117,7 @@ export function pageHtml({ site, page, nav, article, headings, sourceUrl, usesFl
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-${nav.some(n => n.parent) ? '<script>document.documentElement.classList.add("js")</script>\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1">
+${nav.some(n => n.parent) || site.menu?.some(sec => sec.fold) ? '<script>document.documentElement.classList.add("js")</script>\n' : ''}<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${page.title === site.title ? esc(site.title) : `${esc(page.title)} | ${esc(site.title)}`}</title>
 ${logo ? `<link rel="icon"${logo.endsWith('.svg') ? ' type="image/svg+xml"' : ''} href="${logo}">\n` : ''}<link rel="preconnect" href="https://fonts.googleapis.com">
