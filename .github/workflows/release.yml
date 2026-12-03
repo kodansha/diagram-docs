@@ -38,12 +38,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      # action v2 は Changesets CLI v3 が前提なので、CLI v2 に合う v1 系を使う。
-      # v1.9.0 は NPM_TOKEN がなければ OIDC（Trusted Publishing）で publish する。NPM_TOKEN は渡さない
+      # action v2 は Changesets CLI v3 が前提。.npmrc には触れないので、npm へは OIDC（Trusted Publishing）で publish する。
+      # GitHub への push と PR 作成には、既定の GitHub の token（github-token 入力の既定値）を使う
       - name: Version PR を作る、または publish する
-        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          version: pnpm version-packages
-          publish: pnpm release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm version-packages
+          publish-script: pnpm release
