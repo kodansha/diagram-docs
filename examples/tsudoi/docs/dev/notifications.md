@@ -33,7 +33,7 @@ notification-giveup
 
 - 失敗で止めるときも、申込の状態には触れない（[4](flows/notification-giveup.json#step-4)）。
 - スタッフは管理画面で失敗した通知を確かめ、復旧後に送り直す（[9](flows/notification-giveup.json#step-9)）。同じ行を配送待ちに戻し、誰がなぜ戻したかを同じ取引で記録します（[10](flows/notification-giveup.json#step-10)）。
-- 送り直しでも配信キーは変えない（[13](flows/notification-giveup.json#step-13)）。障害中に実は受理されていた場合も、二重には届きません。
+- 送り直しでも配信キーは変えない（[13](flows/notification-giveup.json#step-13)）。キーの有効期間（この配信 API では 24 時間）のうちなら、障害中に実は受理されていた場合も二重には届きません。期間を過ぎた通知は、配信サービスの管理画面で配送記録を確かめてから送り直します。
 
 ## 「届いていないはず」で再送しない
 

@@ -304,7 +304,7 @@
         "skip-locked"
       ],
       "data": {
-        "sql": "UPDATE outbox\nSET next_attempt_at = now() + interval '5 minutes'\nWHERE id IN (\n  SELECT id FROM outbox\n  WHERE sent_at IS NULL AND next_attempt_at <= now()\n  ORDER BY next_attempt_at\n  LIMIT 10\n  FOR UPDATE SKIP LOCKED\n)\nRETURNING id, type, reservation_id, attempts;"
+        "sql": "UPDATE outbox\nSET next_attempt_at = now() + interval '5 minutes'\nWHERE id IN (\n  SELECT id FROM outbox\n  WHERE sent_at IS NULL AND next_attempt_at <= now()\n  ORDER BY next_attempt_at\n  LIMIT 10\n  FOR UPDATE SKIP LOCKED\n)\nRETURNING id, type, reservation_id, person_id, payload, attempts;"
       }
     },
     {
@@ -312,13 +312,15 @@
       "to": "worker",
       "type": "response",
       "label": "通知予定を渡す",
-      "note": "コミット済みの未送信行をワーカーが取得する。図では API の応答後に取り出した一例を示す。宛先やイベント名は、この行の reservation_id から読み出す。",
+      "note": "コミット済みの未送信行をワーカーが取得する。図では API の応答後に取り出した一例を示す。宛先やイベント名は、この行の reservation_id から読み出す。ログインのメールのように予約に結び付かない通知は、宛先の person_id と暗号化した payload を持つ。",
       "data": {
         "rows": [
           {
             "id": "msg_aoi",
             "type": "reservation.confirmed",
             "reservation_id": "res_aoi",
+            "person_id": null,
+            "payload": null,
             "attempts": 0
           }
         ],

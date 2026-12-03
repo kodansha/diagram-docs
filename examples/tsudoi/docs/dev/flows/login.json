@@ -34,18 +34,18 @@
       "type": "request",
       "via": "SQL",
       "label": "リンクと通知予定を保存",
-      "note": "ランダムなトークンを作り、DB にはハッシュだけを保存する。メールの通知予定も同じ文で保存する。トークン本体は暗号化して通知予定に入れる。",
+      "note": "ランダムなトークンを作る。login_links にはトークンのハッシュだけを保存する。メールで送るためのトークン本体は、DB の外で管理する鍵（KMS など）で暗号化し、宛先の person_id と一緒に同じ文で通知予定に入れる。",
       "terms": [
         "login-link",
         "outbox"
       ],
       "data": {
-        "sql": "WITH link AS (\n  INSERT INTO login_links (token_hash, person_id, next, expires_at)\n  SELECT $1, id, $3, now() + interval '15 minutes'\n  FROM people WHERE email = $2\n  RETURNING person_id\n)\nINSERT INTO outbox (id, type, payload)\nSELECT 'msg_login_aoi', 'login.link', $4 FROM link;",
+        "sql": "WITH link AS (\n  INSERT INTO login_links (token_hash, person_id, next, expires_at)\n  SELECT $1, id, $3, now() + interval '15 minutes'\n  FROM people WHERE email = $2\n  RETURNING person_id\n)\nINSERT INTO outbox (id, type, person_id, payload)\nSELECT 'msg_login_aoi', 'login.link', person_id, $4 FROM link;",
         "params": [
           "sha256(<トークン>)",
           "aoi@example.com",
           "/events/evt_print",
-          "<暗号化したトークン>"
+          "<KMS で暗号化したトークン>"
         ]
       }
     },
@@ -87,7 +87,7 @@
       "type": "async",
       "via": "event",
       "label": "ログインのメールを取り出す",
-      "note": "申込の確認メールと同じ仕組みで送る。",
+      "note": "申込の確認メールと同じ取り出しで受け取る。予約に結び付かない通知なので、reservation_id は空で、宛先は person_id から読む。",
       "terms": [
         "outbox"
       ],
@@ -95,6 +95,9 @@
         "job": {
           "id": "msg_login_aoi",
           "type": "login.link",
+          "reservation_id": null,
+          "person_id": "person_aoi",
+          "payload": "<KMS で暗号化したトークン>",
           "attempt": 1
         }
       }
@@ -105,7 +108,7 @@
       "type": "request",
       "via": "external-api",
       "label": "リンクをメールで送る",
-      "note": "トークンを復号してリンクに入れる。リンクを知っている人はログインできるので、ログには書かない。",
+      "note": "people から宛先を読み、payload を KMS で復号してリンクに入れる。リンクを知っている人はログインできるので、ログには書かない。",
       "terms": [
         "login-link"
       ],
@@ -117,7 +120,7 @@
         "body": {
           "to": "aoi@example.com",
           "template": "login-link",
-          "link": "https://tsudoi.example/login/callback?token=<トークン>",
+          "link": "https://tsudoi.example/api/login/callback?token=<トークン>",
           "expiresInMinutes": 15
         }
       }
@@ -127,7 +130,7 @@
       "to": "worker",
       "type": "response",
       "label": "202 受け付けた",
-      "note": "配送待ちの行は送信済みにする（省略）。",
+      "note": "配送待ちの行は送信済みにし、暗号化したトークンも消す（省略）。",
       "data": {
         "start": "HTTP/1.1 202 Accepted",
         "body": {
@@ -141,12 +144,12 @@
       "type": "request",
       "via": "http",
       "label": "メールのリンクを開く",
-      "note": "アオイさんがメールのリンクを押す。",
+      "note": "アオイさんがメールのリンクを押す。/api/ で始まるので、CloudFront は申込と同じく ALB 経由で API へ送る。",
       "terms": [
         "login-link"
       ],
       "data": {
-        "start": "GET /login/callback?token=<トークン> HTTP/1.1",
+        "start": "GET /api/login/callback?token=<トークン> HTTP/1.1",
         "headers": {
           "Host": "tsudoi.example"
         }
