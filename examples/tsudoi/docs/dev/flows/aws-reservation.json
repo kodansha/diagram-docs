@@ -17,7 +17,12 @@
         "aws-cloudfront"
       ],
       "data": {
-        "start": "GET https://tsudoi.example/events/evt_print"
+        "start": "GET https://tsudoi.example/events/evt_print",
+        "headers": {
+          "Host": "tsudoi.example",
+          "Accept": "text/html",
+          "Accept-Language": "ja"
+        }
       }
     },
     {
@@ -25,23 +30,35 @@
       "to": "static",
       "type": "request",
       "label": "画面ファイルを取得",
-      "note": "キャッシュにない画面を非公開の S3 バケットから取得する。静的画面と /api/* は別のオリジンに振り分ける。",
+      "note": "キャッシュにない画面を、非公開の S3 バケットから取得する。S3 は /events/evt_print のようなパスに index.html を補わないため、ビューアーリクエストの CloudFront Function が URI を /events/evt_print/index.html に書き換えてから送る。OAC により CloudFront が署名付きリクエストを送り、バケットポリシーはこの配信からの読み取りだけを許す。",
       "via": "HTTPS",
       "terms": [
         "aws-cloudfront",
         "aws-s3"
-      ]
+      ],
+      "data": {
+        "start": "GET /events/evt_print/index.html HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi-web.s3.ap-northeast-1.amazonaws.com",
+          "Authorization": "AWS4-HMAC-SHA256 Credential=<CloudFront の認証情報>/20261203/ap-northeast-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=<署名>",
+          "x-amz-date": "20261203T010203Z"
+        }
+      }
     },
     {
       "from": "static",
       "to": "cdn",
       "type": "response",
       "label": "HTML を返す",
-      "note": "S3 がイベント申込画面の HTML を返す。ブラウザは画面が読み込む JavaScript や画像も同様に取得できる。",
+      "note": "S3 がイベント申込画面の HTML を返す。Cache-Control はアップロード時にオブジェクトへ付けたメタデータ。ブラウザは画面が読み込む JavaScript や画像も同様に取得できる。",
       "data": {
         "start": "HTTP/1.1 200 OK",
         "headers": {
-          "Content-Type": "text/html; charset=utf-8"
+          "Content-Type": "text/html; charset=utf-8",
+          "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+          "Last-Modified": "Tue, 01 Dec 2026 09:00:00 GMT",
+          "Cache-Control": "max-age=60",
+          "Content-Length": "4821"
         }
       }
     },
@@ -50,7 +67,22 @@
       "to": "browser",
       "type": "response",
       "label": "申込画面を表示",
-      "note": "CloudFront の応答を受け、ブラウザにフォームが表示される。"
+      "note": "CloudFront の応答を受け、ブラウザにフォームが表示される。今回はキャッシュになかったため X-Cache が Miss になる。エッジに置く期間は、キャッシュポリシーの最小・既定・最大 TTL と、S3 の応答に付いた Cache-Control で決まる。この構成ではポリシーの範囲内でオリジンの max-age=60 が使われ、60 秒の間は次の閲覧者にエッジのキャッシュから返す。ブラウザ側も同じ Cache-Control を見て、60 秒は自分のキャッシュを使う。",
+      "data": {
+        "start": "HTTP/1.1 200 OK",
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "max-age=60",
+          "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
+          "X-Cache": "Miss from cloudfront",
+          "Via": "1.1 <エッジ>.cloudfront.net (CloudFront)"
+        },
+        "ui": {
+          "heading": "週末の版画ワークショップ",
+          "remaining": "残り 1 席",
+          "button": "参加する"
+        }
+      }
     },
     {
       "from": "browser",
@@ -76,12 +108,29 @@
       "to": "alb",
       "type": "request",
       "label": "申込を ALB へ転送",
-      "note": "CloudFront は /api/* のリクエストを HTTPS で ALB へ送る。申込 API 用の経路ではキャッシュを無効にする。",
+      "note": "CloudFront は /api/* のリクエストを HTTPS で ALB へ送る。申込 API 用の経路ではキャッシュを無効にし、Idempotency-Key と Cookie をオリジンへ渡す。ALB のルールは X-Origin-Verify の値を確かめ、CloudFront を経由しない直接の呼び出しを断る。",
       "via": "HTTPS",
       "terms": [
         "aws-cloudfront",
         "aws-alb"
-      ]
+      ],
+      "data": {
+        "start": "POST /api/events/evt_print/reservations HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi.example",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "demo-aoi-01",
+          "Cookie": "session=<demo-session>",
+          "X-Forwarded-For": "203.0.113.24",
+          "Via": "1.1 <エッジ>.cloudfront.net (CloudFront)",
+          "X-Amz-Cf-Id": "<CloudFront のリクエスト ID>",
+          "X-Origin-Verify": "<CloudFront だけが知る値>"
+        },
+        "body": {
+          "participantId": "person_aoi",
+          "waitlist": true
+        }
+      }
     },
     {
       "from": "alb",
@@ -89,10 +138,31 @@
       "type": "request",
       "via": "HTTP",
       "label": "申込 API に転送",
-      "note": "ALB がプライベートサブネットにある ECS の正常なタスクに転送する。",
+      "note": "ALB がプライベートサブネットにある ECS の正常なタスクに、HTTP の 8080 番で転送する。X-Forwarded-For には閲覧者と CloudFront のアドレスが並び、X-Amzn-Trace-Id でログをたどれる。",
       "terms": [
         "aws-fargate"
-      ]
+      ],
+      "data": {
+        "start": "POST /api/events/evt_print/reservations HTTP/1.1",
+        "headers": {
+          "Host": "tsudoi.example",
+          "Content-Type": "application/json",
+          "Idempotency-Key": "demo-aoi-01",
+          "X-Forwarded-For": "203.0.113.24, 192.0.2.10",
+          "X-Forwarded-Proto": "https",
+          "X-Forwarded-Port": "443",
+          "X-Amzn-Trace-Id": "Root=1-6b10bf8b-<ランダム値>"
+        },
+        "body": {
+          "participantId": "person_aoi",
+          "waitlist": true
+        },
+        "転送先": {
+          "targetGroup": "tsudoi-api",
+          "target": "10.0.11.23:8080",
+          "healthy": true
+        }
+      }
     },
     {
       "from": "api",
@@ -147,21 +217,54 @@
       "to": "cdn",
       "type": "response",
       "label": "201 を中継",
-      "note": "ALB が申込 API の応答を CloudFront へ返す。"
+      "note": "ALB が申込 API の応答を CloudFront へ返す。応答の中身は変えない。",
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/reservations/res_aoi",
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "id": "res_aoi",
+          "status": "confirmed",
+          "notification": "queued"
+        }
+      }
     },
     {
       "from": "cdn",
       "to": "browser",
       "type": "response",
       "label": "参加確定を表示",
-      "note": "ブラウザに参加確定が返る。"
+      "note": "ブラウザに参加確定が返る。API の経路はキャッシュしないので、X-Cache は毎回 Miss になる。メールはまだ送っておらず、画面には「送信待ち」と出る。",
+      "data": {
+        "start": "HTTP/1.1 201 Created",
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/api/reservations/res_aoi",
+          "Cache-Control": "no-store",
+          "X-Cache": "Miss from cloudfront",
+          "Via": "1.1 <エッジ>.cloudfront.net (CloudFront)"
+        },
+        "body": {
+          "id": "res_aoi",
+          "status": "confirmed",
+          "notification": "queued"
+        },
+        "ui": {
+          "status": "参加確定",
+          "ticket": "TSD-DEMO-AOI",
+          "notification": "送信待ち"
+        }
+      }
     },
     {
       "from": "scheduler",
       "to": "worker",
       "type": "async",
       "label": "通知タスクを起動",
-      "note": "EventBridge Scheduler が毎分 ECS の RunTask を呼ぶ。起動したタスクが通知予定を取りに行く。この再生では、申込の応答後に起動した回を示す。",
+      "note": "EventBridge Scheduler が毎分 ECS の RunTask を呼ぶ。起動したタスクが通知予定を取りに行く。この再生では、申込の応答後に起動した回を示す。 タスクはプライベートサブネットに置き、公開 IP は付けない。外への通信は NAT Gateway を通る。",
       "via": "aws-api",
       "terms": [
         "aws-scheduler",
@@ -170,9 +273,22 @@
       "data": {
         "start": "ECS RunTask",
         "task": {
+          "cluster": "tsudoi",
           "taskDefinition": "tsudoi-notification-worker",
           "launchType": "FARGATE",
-          "count": 1
+          "count": 1,
+          "networkConfiguration": {
+            "awsvpcConfiguration": {
+              "subnets": [
+                "subnet-private-a",
+                "subnet-private-c"
+              ],
+              "securityGroups": [
+                "sg-notification-worker"
+              ],
+              "assignPublicIp": "DISABLED"
+            }
+          }
         }
       }
     },
@@ -182,17 +298,33 @@
       "type": "request",
       "via": "SQL",
       "label": "未送信の通知を探す",
-      "note": "起動したワーカーが、未送信かつ送信可能時刻に達した Outbox の行を DB から探す。再試行待ちの行も対象になる。",
+      "note": "起動したワーカーが、未送信かつ送信可能時刻に達した Outbox の行を最大 10 件取り出す。再試行待ちの行も対象になる。取り出した行は送信可能時刻を 5 分先にずらし、同時に動く別のタスクが同じ行を取らないようにする。ワーカーが途中で止まっても、5 分後に別の回が拾い直す。",
       "terms": [
         "outbox"
-      ]
+      ],
+      "data": {
+        "sql": "UPDATE outbox\nSET next_attempt_at = now() + interval '5 minutes'\nWHERE id IN (\n  SELECT id FROM outbox\n  WHERE sent_at IS NULL AND next_attempt_at <= now()\n  ORDER BY next_attempt_at\n  LIMIT 10\n  FOR UPDATE SKIP LOCKED\n)\nRETURNING id, type, reservation_id, attempts;"
+      }
     },
     {
       "from": "db",
       "to": "worker",
       "type": "response",
       "label": "通知予定を渡す",
-      "note": "コミット済みの未送信行をワーカーが取得する。図では API の応答後に取り出した一例を示す。"
+      "note": "コミット済みの未送信行をワーカーが取得する。図では API の応答後に取り出した一例を示す。宛先やイベント名は、この行の reservation_id から読み出す。",
+      "data": {
+        "rows": [
+          {
+            "id": "msg_aoi",
+            "type": "reservation.confirmed",
+            "reservation_id": "res_aoi",
+            "attempts": 0
+          }
+        ],
+        "result": {
+          "claimed": 1
+        }
+      }
     },
     {
       "from": "worker",
@@ -203,7 +335,27 @@
       "via": "HTTPS",
       "terms": [
         "aws-nat"
-      ]
+      ],
+      "data": {
+        "接続": {
+          "from": "10.0.11.57:49152（通知ワーカーのタスク）",
+          "to": "mail.tsudoi.example:443",
+          "protocol": "TCP → TLS 1.3"
+        },
+        "経路": {
+          "subnet": "プライベートサブネット",
+          "routeTable": [
+            {
+              "destination": "10.0.0.0/16",
+              "target": "local"
+            },
+            {
+              "destination": "0.0.0.0/0",
+              "target": "nat-0a1b2c3d（NAT Gateway）"
+            }
+          ]
+        }
+      }
     },
     {
       "from": "nat",
@@ -223,7 +375,8 @@
         },
         "body": {
           "to": "aoi@example.com",
-          "template": "reservation-confirmed"
+          "template": "reservation-confirmed",
+          "reservationId": "res_aoi"
         }
       }
     },
@@ -232,7 +385,17 @@
       "to": "nat",
       "type": "response",
       "label": "202 Accepted",
-      "note": "配信サービスが送信依頼を受け付け、同じ接続で応答を返す。"
+      "note": "配信サービスが送信依頼を受け付け、同じ接続で応答を返す。202 は受付であり、メールの到着ではない。",
+      "data": {
+        "start": "HTTP/1.1 202 Accepted",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "messageId": "mail_demo_01",
+          "status": "queued"
+        }
+      }
     },
     {
       "from": "nat",
@@ -242,7 +405,18 @@
       "note": "NAT Gateway を経由して、外部の配信 API からワーカーの接続へ応答が戻る。",
       "terms": [
         "aws-nat"
-      ]
+      ],
+      "data": {
+        "start": "HTTP/1.1 202 Accepted",
+        "body": {
+          "messageId": "mail_demo_01",
+          "status": "queued"
+        },
+        "接続": {
+          "received": "198.51.100.20:443 → 203.0.113.10:31544（NAT Gateway の公開アドレス）",
+          "translated": "198.51.100.20:443 → 10.0.11.57:49152（通知ワーカーのタスク）"
+        }
+      }
     },
     {
       "from": "worker",
@@ -250,7 +424,15 @@
       "type": "request",
       "via": "SQL",
       "label": "通知だけを送信済みにする",
-      "note": "Outbox に送信結果を記録する。すでに確定している申込の状態は変えない。"
+      "note": "Outbox に送信結果を記録する。すでに確定している申込の状態は変えない。",
+      "data": {
+        "sql": "UPDATE outbox SET sent_at = now(), attempts = 1\nWHERE id = 'msg_aoi';",
+        "result": {
+          "reservationStatus": "confirmed",
+          "deliveryStatus": "sent",
+          "messageId": "mail_demo_01"
+        }
+      }
     },
     {
       "from": "worker",
@@ -263,9 +445,17 @@
         "aws-logs"
       ],
       "data": {
+        "ログ": {
+          "logGroup": "/ecs/tsudoi-notification-worker",
+          "logStream": "worker/notification/<タスク ID>",
+          "timestamp": "2026-12-03T01:03:05.120Z"
+        },
         "event": {
+          "level": "info",
           "event": "notification.accepted",
           "outboxId": "msg_aoi",
+          "reservationId": "res_aoi",
+          "messageId": "mail_demo_01",
           "statusCode": 202,
           "attempt": 1
         }
