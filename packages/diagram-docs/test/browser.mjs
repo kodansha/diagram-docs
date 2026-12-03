@@ -14,7 +14,7 @@ import { loadConfig, normalizeConfig } from '../src/config.mjs';
 const site = await loadConfig(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'diagram-docs.config.mjs'));
 
 const mount = '/demos/tsudoi/';
-let browser, server, dir, origin, files, foldersSrc;
+let browser, server, dir, origin, files, foldersSrc, flatSrc;
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'docs-browser-'));
   files = build({ site: { ...site, htmlRedirects: true }, outDir: dir });
@@ -32,6 +32,14 @@ before(async () => {
   put('docs/guide/deep/y.md', '# 手引き Y\n');
   put('docs/other.md', '---\nkind: 参照\n---\n\n# ほか\n');
   build({ site: normalizeConfig({ title: 'Folders', sourceDir: 'docs', outDir: 'site', groups: ['はじめに', '議事録', '参照'] }, foldersSrc), outDir: join(dir, 'folders') });
+  // A site without folders whose menu has foldable headings, served at flat/: one starts closed.
+  flatSrc = mkdtempSync(join(tmpdir(), 'docs-browser-flat-'));
+  const putFlat = (rel, text) => writeFileSync(join(flatSrc, rel), text);
+  mkdirSync(join(flatSrc, 'docs'));
+  putFlat('docs/README.md', '# トップ\n\n- [手順](a.md)\n- [規則](b.md)\n');
+  putFlat('docs/a.md', '---\nkind: 手順\n---\n\n# 手順 A\n');
+  putFlat('docs/b.md', '---\nkind: 規則\n---\n\n# 規則 B\n');
+  build({ site: normalizeConfig({ title: 'Flat', sourceDir: 'docs', outDir: 'site', groups: [{ name: 'はじめに' }, { name: '資料', open: false, groups: ['手順', '規則'] }] }, flatSrc), outDir: join(dir, 'flat') });
   server = createServer((req, res) => {
     let path = new URL(req.url, 'http://localhost').pathname;
     if (path.startsWith(mount)) path = '/' + path.slice(mount.length);
@@ -55,6 +63,7 @@ after(async () => {
   if (server) await new Promise(r => server.close(r));
   if (dir) rmSync(dir, { recursive: true, force: true });
   if (foldersSrc) rmSync(foldersSrc, { recursive: true, force: true });
+  if (flatSrc) rmSync(flatSrc, { recursive: true, force: true });
 });
 
 async function pageFor(t, path = 'flows/') {
@@ -982,6 +991,18 @@ test('a foldable heading folds its groups, by its name or its toggle', async t =
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
   assert.equal(await inside.isVisible(), true);
   await page.locator('.side-section-name', { hasText: 'デモ' }).click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await inside.isVisible(), false);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(await inside.isVisible(), true);
+});
+
+test('foldable headings fold on a site without folders, and open: false starts closed', async t => {
+  const page = await pageFor(t, 'flat/');
+  const toggle = page.getByRole('button', { name: '資料 の下のページ' });
+  const inside = page.locator('.side a[href$="/a/"]');
+  assert.equal(await toggle.isVisible(), true);
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(await inside.isVisible(), false);
   await toggle.click();
