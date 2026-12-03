@@ -1,5 +1,7 @@
 # diagram-player
 
+[![npm](https://img.shields.io/npm/v/@kodansha/diagram-player)](https://www.npmjs.com/package/@kodansha/diagram-player)
+
 JSON からシステムの仕組みを説明する図を描く Web Components。単独の HTML や既存の資料サイトに埋め込める。[diagram-docs](../diagram-docs/README.md) と組み合わせると、Markdown から資料サイトを作れる。
 
 - `<flow-player>`：構成図の上で処理の流れを再生し、リクエストやレスポンスを開いて読む

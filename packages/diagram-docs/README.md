@@ -1,5 +1,7 @@
 # diagram-docs
 
+[![npm](https://img.shields.io/npm/v/@kodansha/diagram-docs)](https://www.npmjs.com/package/@kodansha/diagram-docs)
+
 Markdown と [diagram-player](../diagram-player/README.md) の図から、静的な資料サイトを作る CLI。元の Markdown は GitHub でも読め、サイトは静的ホスティングで配信できる形で書き出す。
 
 ## 使い方

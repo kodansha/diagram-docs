@@ -1,5 +1,7 @@
 # diagram-docs
 
+[![npm: @kodansha/diagram-docs](https://img.shields.io/npm/v/@kodansha/diagram-docs?label=%40kodansha%2Fdiagram-docs)](https://www.npmjs.com/package/@kodansha/diagram-docs) [![npm: @kodansha/diagram-player](https://img.shields.io/npm/v/@kodansha/diagram-player?label=%40kodansha%2Fdiagram-player)](https://www.npmjs.com/package/@kodansha/diagram-player) [![CI](https://github.com/kodansha/diagram-docs/actions/workflows/ci.yml/badge.svg)](https://github.com/kodansha/diagram-docs/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **AWS の構成図を再生して、矢印を押すと通信の中身まで読める。** diagram-docs は、Markdown と JSON から、読む人が操作できる技術資料を作る。
 
 [![diagram-docsの紹介動画。システムの動きを、図の上で追える。](docs/readme/demo-poster.png)](docs/readme/demo.mp4)
