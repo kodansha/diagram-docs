@@ -7,13 +7,13 @@ terms: [reservation, outbox]
 
 # 全体の構成
 
-## 同じ地図で、違う流れを見る
+## 同じ構成図で、違う流れを見る
 
 ```flow
 reservation seat-race waitlist-offer accept-offer notification-retry
 ```
 
-最初は「残り1席に申し込む」。次に「メールが失敗しても申込は消えない」へ切り替えてみてください。同じ地図の上で、使うノードと通信の色が変わります。「使わない部分も表示」で全体の位置関係へ戻れます。
+最初は「残り1席に申し込む」。次に「メールが失敗しても申込は消えない」へ切り替えてみてください。同じ構成図の上で、使うノードと通信の色が変わります。「使わない部分も表示」で全体の位置関係へ戻れます。
 
 ## 箱ごとの役割
 
@@ -29,14 +29,14 @@ reservation seat-race waitlist-offer accept-offer notification-retry
 
 「配送待ち」は別のキュー製品ではありません。DBの同じ Outbox テーブルを、配送の視点から描いています。
 
-これらの役割がどこで動くかは、[AWS 構成図](aws-architecture.md)で見られます。公開の入口と VPC 内の処理を枠で分け、同じ申込と通知の経路をインフラの視点から追えます。
+これらの役割がどこで動くかは、[AWS 構成図](../aws-architecture.md)で見られます。公開の入口と VPC 内の処理を枠で分け、同じ申込と通知の経路をインフラの視点から追えます。
 
 :::why メールを待たずに申込成功を返す
 席を確保する処理と、外部へメールを送る処理は、1つのトランザクションにまとめられません。申込と「あとで通知する」という記録を一緒に保存してから、通知を別の処理に任せます。
 :::
 
-APIが成功を返すのはDBへの保存後（[9](flows/reservation.json#step-9)）。メールを送る処理は[通知と再試行](notifications.md)で追えます。
+APIが成功を返すのはDBへの保存後（[9](../flows/reservation.json#step-9)）。メールを送る処理は[通知と再試行](../notifications.md)で追えます。
 
 ## 読む順番を変えても追える
 
-図から[Outbox](flows/glossary.json#outbox)を開けば、このサンプルでの使い方と注意点を読めます。APIの中の判断と保存をさらに分けたいときは、[別の地図](transaction.md)へ進んでください。
+図から[Outbox](../flows/glossary.json#outbox)を開けば、このサンプルでの使い方と注意点を読めます。APIの中で判断と保存がどう分かれるかは、[申込APIの中](transaction.md)で見られます。

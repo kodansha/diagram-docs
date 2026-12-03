@@ -105,6 +105,11 @@ code, pre, kbd { font-family: var(--mono) }
 .side .side-group-children { margin: 0; padding: 0; border: 0 }
 /* Folding needs the script; without it every page stays listed and the toggles go away. */
 .js .side .side-children[data-folded] { display: none }
+/* A heading the config makes foldable: stronger than the group headings it holds, which sit indented under it. */
+.side .side-section { color: var(--fg); font-weight: 600 }
+.side-section-name { flex: 1; min-width: 0; padding: 2px 10px; cursor: pointer; user-select: none }
+.side .side-section-children { padding-left: 10px }
+.side .side-section-children > .side-group:first-child { margin-top: 10px }
 html:not(.js) .side-toggle { display: none }
 @media (prefers-reduced-motion: reduce) { .side-toggle::before { transition: none } }
 

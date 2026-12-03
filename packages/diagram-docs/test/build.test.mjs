@@ -89,6 +89,46 @@ test('the config: required keys, defaults, a root away from the config file', ()
   assert.throws(() => normalizeConfig({ title: 't', sourceDir: 'd', outDir: 'o', groups: ['A'], flowsPage: { group: 'B' } }, '/r'), /groups にありません/);
 });
 
+test('foldable headings: an object in groups folds its own pages and the groups under it', t => {
+  // Config: the names pages are filed under come out flat, in menu order; a bad entry or a name twice stops the build.
+  const raw = { title: 'T', sourceDir: 'docs', outDir: 'site', groups: [{ name: 'はじめに' }, { name: 'デモ', open: false, groups: ['構成', '流れ'] }, '参照'] };
+  const c = normalizeConfig(raw, '/r');
+  assert.deepEqual(c.groups, ['はじめに', 'デモ', '構成', '流れ', '参照']);
+  assert.deepEqual(c.menu.map(m => [m.name, m.fold, m.open]), [['はじめに', true, true], ['デモ', true, false], ['参照', false, true]]);
+  assert.throws(() => normalizeConfig({ ...raw, groups: [{ groups: ['A'] }] }, '/r'), /groups には見出しの名前か/);
+  assert.throws(() => normalizeConfig({ ...raw, groups: [{ name: 'A', open: 'yes' }] }, '/r'), /groups には見出しの名前か/);
+  assert.throws(() => normalizeConfig({ ...raw, groups: ['A', { name: 'B', groups: ['A'] }] }, '/r'), /「A」が 2 回/);
+
+  const dir = mkdtempSync(join(tmpdir(), 'docs-sections-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const put = (f, text) => { mkdirSync(join(dir, 'docs', f, '..'), { recursive: true }); writeFileSync(join(dir, 'docs', f), text); };
+  put('README.md', '---\nkind: はじめに\n---\n\n# 案内\n\n[始める](start.md) [デモ](demo.md) [構成](arch.md) [流れ](flow.md) [用語](terms.md)\n');
+  put('start.md', '---\nkind: はじめに\n---\n\n# 始める\n');
+  put('demo.md', '---\nkind: デモ\n---\n\n# デモについて\n');
+  put('arch.md', '---\nkind: 構成\n---\n\n# 構成\n');
+  put('flow.md', '---\nkind: 流れ\n---\n\n# 流れ\n');
+  put('terms.md', '---\nkind: 参照\n---\n\n# 用語\n');
+  build({ site: normalizeConfig(raw, dir) });
+  const menuOf = rel => { const html = readFileSync(join(dir, 'site', rel), 'utf8'); return html.slice(html.indexOf('class="side"'), html.indexOf('</nav>', html.indexOf('class="side"'))); };
+  const section = (menu, name) => new RegExp(`<p class="side-group side-section side-row"><span class="side-section-name">${name}</span><button class="side-toggle" type="button" aria-expanded="(true|false)" aria-controls="(side:branch-\\d+)"[^>]*></button></p><div class="side-children side-group-children side-section-children" id="\\2"( data-folded)?>(.*?)</div>`).exec(menu);
+  const top = menuOf('index.html');
+  // はじめに: its own pages right under it, no second heading; open by default.
+  const intro = section(top, 'はじめに');
+  assert.ok(intro, 'はじめに is a foldable heading');
+  assert.equal(intro[1], 'true');
+  assert.equal(intro[3], undefined);
+  assert.match(intro[4], /^<ul>.*start\/.*<\/ul>$/);
+  // デモ: its own page first, then its groups with their headings; closed as configured …
+  const demo = section(top, 'デモ');
+  assert.equal(demo[1], 'false');
+  assert.equal(demo[3], ' data-folded');
+  assert.match(demo[4], /^<ul>.*demo\/.*<\/ul><p class="side-group">構成<\/p><ul>.*arch\/.*<\/ul><p class="side-group">流れ<\/p><ul>.*flow\/.*<\/ul>$/);
+  // … but open on a page inside it.
+  assert.equal(section(menuOf('flow/index.html'), 'デモ')[1], 'true');
+  // A plain group stays as before.
+  assert.match(top, /<p class="side-group">参照<\/p><ul>/);
+});
+
 test('brand colors: one to three CSS colors, always handed to the page as three', () => {
   const base = { title: 't', sourceDir: 'd', outDir: 'o' };
   assert.equal(normalizeConfig(base, '/r').brandColors, null);
