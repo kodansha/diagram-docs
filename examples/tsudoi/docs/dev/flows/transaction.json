@@ -46,7 +46,7 @@
       "from": "route",
       "to": "transaction",
       "type": "request",
-      "label": "申込の取引を始める",
+      "label": "申込のトランザクションを始める",
       "note": "キーがすでに記録されていれば前回の結果を返す。新規ならロックを取る。",
       "data": {
         "code": "withEventLock(eventId, async tx => {\n  const previous = await tx.findResult(personId, key)\n  if (previous) return previous\n  // Re-read availability under the lock.\n})"
@@ -96,7 +96,7 @@
       "to": "repository",
       "type": "request",
       "label": "申込と操作結果を保存する",
-      "note": "キャンセル待ちは席を消費しない。結果を同じ取引に保存し、コミットする。",
+      "note": "キャンセル待ちは席を消費しない。結果も同じトランザクションで保存し、コミットする。",
       "data": {
         "code": "await tx.addReservation({ status: 'waiting' })\nawait tx.saveResult(personId, key, response)\nawait tx.commit()"
       },

@@ -27,8 +27,9 @@ diagram-docs は 2 つのパッケージでできています。
 | 状態の移り変わりを、筋書きで再生する | `kind: "states"` の JSON と ` ```states ` | [キャンセル待ち](waitlist.md#同じ案内から違う結末へ) |
 | 図のノードから用語の解説を開く | `glossary.json` | 図のノードを押す。一覧は用語集のページ |
 | 本文から特定のステップへ飛ぶ | `[5](flows/reservation.json#step-5)` のようなリンク | [最後の1席](reservation.md)の本文の番号 |
+| GitHub で元の Markdown を読む人にも、図の形を見せる | ` ```states ` の直後に ` ```mermaid ` を置く。サイトでは描かず、GitHub では Mermaid の図になる | [キャンセル待ち](waitlist.md)の元の Markdown |
 
-メニュー・検索・注記（`:::rule` など）も付きます。元の Markdown は GitHub でもそのまま読めます。
+メニュー・検索・注記（`:::rule` など）も付きます。メニューの「すべての流れを再生」と「用語集」は、図の JSON から自動で作られるページです。元の Markdown は GitHub でもそのまま読めます。
 
 ## 5 分で始める
 
@@ -99,9 +100,28 @@ pnpm exec diagram-docs build  # outDir に静的なファイルを書き出す
 
 書き出したフォルダは、そのまま静的ホスティングに置けます。このサイトは GitHub Pages で配信しています。
 
+## JSON を手で書かずに始める
+
+`@kodansha/diagram-docs` には、Claude Code や Codex に資料と図の書き方を教える skill が入っています。パッケージを入れたあと、次のコマンドで skill を同期すると、「この API の申込処理を流れの図にして」のように頼めます。
+
+```bash
+npx skills experimental_sync -a claude-code -a codex -y
+```
+
+書かれた JSON は `diagram-player validate` で形式と参照を確かめられます。
+
+## サイトを作らずに図だけ使う
+
+既存の資料サイトや HTML のページに図だけを足すなら、`@kodansha/diagram-player` だけで足ります。パッケージの `dist/diagram-player.js` を配信し、HTML に要素を置きます。
+
+```html
+<script type="module" src="/diagram-player.js"></script>
+<flow-player src="flows/reservation.json"></flow-player>
+```
+
 ## このデモのファイル
 
-| ファイル | なるもの |
+| ファイル | 役割 |
 |---|---|
 | `diagram-docs.config.mjs` | サイトの設定（名前・フォルダ・流れの並び） |
 | `examples/tsudoi/docs/dev/*.md` | 各ページ。`README.md` がトップページで、そこからのリンクの順がメニューの順になる |

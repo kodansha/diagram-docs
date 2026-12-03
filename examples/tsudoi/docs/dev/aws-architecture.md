@@ -1,5 +1,5 @@
 ---
-kind: はじめに
+kind: 構成
 nav: AWS 構成の詳細
 summary: AWS 公式アイコンで画面配信・申込の保存・通知の配置を見渡し、同じ図の上で通信を追う。応答が途中で途切れた場合も追う。
 flow: aws-reservation
@@ -28,18 +28,18 @@ terms: [aws-alb, aws-fargate, aws-rds, idempotency]
 aws-timeout
 ```
 
-- DB のロック待ちが長引き、CloudFront が 30 秒で 504 を返す（[5](flows/aws-timeout.json#step-5)）。この時点で、参加者には申込が保存されたか分かりません。
-- API はその後もロックを待ち、申込を保存してコミットします（[7](flows/aws-timeout.json#step-7)）。返した 201 は届かず、ALB のログには 460 が残ります（[9](flows/aws-timeout.json#step-9)）。
-- 画面は同じ操作キーで送り直します。API は保存済みの結果を返し、席もメールも 1 回分のままです（[16](flows/aws-timeout.json#step-16)）。
+- DB のロック待ちが長引き、CloudFront が 30 秒で 504 を返す（[5](flows/aws-timeout.json#step-5)）。この時点で、参加者には申込が保存されたか分からない。
+- API はその後もロックを待ち、申込を保存してコミットする（[7](flows/aws-timeout.json#step-7)）。返した 201 は届かず、ALB のログには 460 が残る（[9](flows/aws-timeout.json#step-9)）。
+- 画面は同じ操作キーで送り直す。API は保存済みの結果を返し、席もメールも 1 回分のまま（[16](flows/aws-timeout.json#step-16)）。
 
 | 待つ側 | 上限 | 超えたとき |
 |---|---|---|
 | CloudFront → ALB | 応答タイムアウト 30 秒（既定） | 閲覧者に 504 を返す |
 | ALB → 申込 API | アイドルタイムアウト 60 秒（既定） | 閲覧者側に 504 を返す。先に CloudFront が切れれば 460 を記録 |
-| 申込 API → RDS | `lock_timeout` 45 秒（この例の設定） | 取引を取り消し、API がエラーを返す |
+| 申込 API → RDS | `lock_timeout` 45 秒（この例の設定） | トランザクションを取り消し、API がエラーを返す |
 
 :::rule 内側ほど早くあきらめる
-上限は内側（DB）が短く、外側（CloudFront）が長いのが基本です。この例はわざと逆にして、外側だけがあきらめる状況を作っています。それでも二重申込にならないのは、操作キーと結果を同じ取引で保存しているからです。
+上限は内側（DB）が短く、外側（CloudFront）が長いのが基本です。この例はわざと逆にして、外側だけがあきらめる状況を作っています。それでも二重申込にならないのは、操作キーと結果を同じトランザクションで保存しているからです。
 :::
 
 :::note この図の粒度

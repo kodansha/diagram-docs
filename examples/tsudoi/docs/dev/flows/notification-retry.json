@@ -105,7 +105,7 @@
       "from": "worker",
       "to": "mail",
       "type": "request",
-      "label": "同じ通知キーで再送",
+      "label": "同じ配信キーで再送",
       "note": "応答が失われただけで初回が受理されていた場合も、配信サービスが同じキーを同じ送信として扱う契約。",
       "data": {
         "start": "POST https://mail.tsudoi.example/messages",
