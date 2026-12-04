@@ -1,4 +1,4 @@
-# diagram-docs
+<h1><img src="docs/brand/logo.svg" alt="diagram-docs" width="220"></h1>
 
 [![npm](https://img.shields.io/npm/v/@kodansha/diagram-docs)](https://www.npmjs.com/package/@kodansha/diagram-docs)
 

@@ -1,4 +1,4 @@
-# diagram-docs
+<h1><img src="packages/diagram-docs/docs/brand/logo.svg" alt="diagram-docs" width="280"></h1>
 
 [![npm: @kodansha/diagram-docs](https://img.shields.io/npm/v/@kodansha/diagram-docs?label=%40kodansha%2Fdiagram-docs)](https://www.npmjs.com/package/@kodansha/diagram-docs) [![npm: @kodansha/diagram-player](https://img.shields.io/npm/v/@kodansha/diagram-player?label=%40kodansha%2Fdiagram-player)](https://www.npmjs.com/package/@kodansha/diagram-player) [![CI](https://github.com/kodansha/diagram-docs/actions/workflows/ci.yml/badge.svg)](https://github.com/kodansha/diagram-docs/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 

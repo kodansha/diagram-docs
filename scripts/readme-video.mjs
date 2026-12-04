@@ -9,7 +9,6 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import demoConfig from '../diagram-docs.config.mjs';
 import { openExampleSite, repo } from './lib/example-site.mjs';
 
 const TTS = process.env.TTS ?? 'none';
@@ -21,9 +20,9 @@ const LEAD = 0.4; // 場面が始まってからナレーションが始まる�
 const TAIL = 0.9; // ナレーションが終わってから次の場面まで（秒）
 const W = 1920, H = 1080;
 const CAPTION_BAND = 66; // 拡大表示の下に確保する字幕の高さ（録画時の CSS px）。
-// 資料のヘッダーと、動画の表紙・締めで同じ製品名の書体を使う。
-const wordmarkStyle = `color: ${demoConfig.brandColors}; font-family: var(--font, "Inter", "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", system-ui, sans-serif);
-  font-weight: 700; letter-spacing: .01em; -webkit-font-smoothing: antialiased`;
+const logo = readFileSync(join(repo, 'packages/diagram-docs/docs/brand/logo.svg')).toString('base64');
+const logoSrc = `data:image/svg+xml;base64,${logo}`;
+const logoImage = `<img src="${logoSrc}" alt="diagram-docs" width="320" height="64">`;
 // BGM: Lyria に渡す指示。約 33 秒の曲を、つなぎ目を重ねながら繰り返して動画の長さにする。
 const MUSIC = {
   prompt: 'Calm modern tech background music for a product demo video, soft electronic pads, light plucked synth arpeggio, gentle beat, 100 BPM, optimistic and unobtrusive, instrumental',
@@ -46,12 +45,12 @@ function titleCard(content, css = '', head = '') {
 
 function productCard(ending = false) {
   const copy = ending ? `
-    <div class="wordmark">diagram-docs</div>
+    <div class="wordmark">${logoImage}</div>
     <h1>デモを手元で試す</h1>
     <code>corepack pnpm docs:dev</code>
     <p>開発手順は README にあります。</p>
   ` : `
-    <h1 class="wordmark">diagram-docs</h1>
+    <h1 class="wordmark">${logoImage}</h1>
     <p>システムの動きを、<br>図の上で追える。</p>
   `;
   return titleCard(`
@@ -70,10 +69,10 @@ function productCard(ending = false) {
   `, `
     :root { --line: #a5b4c9; --request: #2f5bd3; --response: #12805b }
     main { padding: 0 78px; grid-template-columns: minmax(0, 1fr) 548px; gap: 38px }
-    .wordmark { ${wordmarkStyle} }
-    .cover .wordmark { font-size: 75px; line-height: 1; margin-bottom: 26px }
+    .wordmark img { display: block; width: 100%; height: auto }
+    .cover .wordmark { width: 510px; max-width: 100%; margin-bottom: 26px }
     .cover p { font-size: 34px; line-height: 1.48; font-weight: 600; letter-spacing: -.035em }
-    .closing .wordmark { font-size: 28px; line-height: 1; margin-bottom: 23px }
+    .closing .wordmark { width: 200px; margin-bottom: 23px }
     .closing h1 { font-size: 45px; font-weight: 700; margin-bottom: 25px }
     .closing code { display: inline-block; padding: 14px 17px; border: 1px solid #bddbcf; border-radius: 8px;
       background: #edf7f3; color: #0b6649; font: 600 24px/1.4 ui-monospace, SFMono-Regular, monospace }
@@ -160,10 +159,10 @@ const scenes = [
       await page.getByRole('button', { name: /図だけを大きく見る/ }).click();
       const diagram = player(page);
       await diagram.locator('.fp-stage').waitFor();
-      await diagram.evaluate(el => {
+      await diagram.evaluate((el, image) => {
         const title = document.createElement('div');
         title.className = 'recording-flow-title';
-        title.innerHTML = '<strong>diagram-docs</strong><span hidden>イベント申込の構成図</span>';
+        title.innerHTML = image + '<span hidden>イベント申込の構成図</span>';
         el.closest('.flow-frame').prepend(title);
         const style = document.createElement('style');
         style.textContent = `
@@ -177,7 +176,7 @@ const scenes = [
         `;
         el.shadowRoot.append(style);
         el.step(5);
-      });
+      }, logoImage);
       await page.mouse.move(0, 0);
     },
     async act() {},
@@ -443,7 +442,7 @@ const overlay = `
 :root { --caption-band: ${CAPTION_BAND}px }
 .flow-frame.focused { bottom: var(--caption-band); --fp-max-height: calc(100vh - 210px - var(--caption-band)) }
 .recording-flow-title { position: fixed; top: 16px; left: 20px; display: flex; align-items: center; gap: 14px; pointer-events: none; color: #475569 }
-.recording-flow-title strong { ${wordmarkStyle}; font-size: 23px }
+.recording-flow-title img { display: block; width: 143px; height: auto }
 .recording-flow-title span { padding-left: 14px; border-left: 1px solid #cbd5e1; font-size: 14px }
 body.flow-focused::after { content: ""; position: fixed; inset: auto 0 0; height: var(--caption-band); background: var(--bg); z-index: 41; pointer-events: none }
 #__cap { position: fixed; left: var(--cap-x, 50%); bottom: var(--cap-bottom, 14px); transform: translateX(-50%); box-sizing: border-box;
