@@ -1,4 +1,4 @@
-import { SPEC_VERSION } from './types';
+import { SPEC_VERSION } from './types.js';
 
 export class SpecVersionError extends Error {}
 

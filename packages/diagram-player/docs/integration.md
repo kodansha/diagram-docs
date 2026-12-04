@@ -60,6 +60,14 @@ import { mount, fromBundle } from '@kodansha/diagram-player';
 
 `mount` の第 3 引数 `MountOptions` は、要素の属性と同じ指定を受け取る（`flow`・`theme`・`view`・`showAll`・`glossaryHref`・`hide` など）。`hide` は `['steps', 'gloss', 'legend']` のような配列で渡し、描画後は返り値の `setHide()` で変えられる。
 
+型定義（`.d.ts`）を同梱している。図の JSON の型（`SystemSpec`・`FlowSpec`・`DecisionSpec`・`StatesSpec`・`GlossarySpec`）も同じ場所から import できる。`flow-player`・`decision-player`・`states-player` は `HTMLElementTagNameMap` に登録されているため、`document.querySelector('flow-player')` は `FlowPlayerElement` 型になる。
+
+```ts
+import type { FlowSpec, SystemSpec } from '@kodansha/diagram-player';
+```
+
+DOM を使わない `@kodansha/diagram-player/node` にも型がある。こちらは `migrate`・`validateSystem`・`validateFlow` などの検証用の関数と図の JSON の型だけを出し、`mount`・`fromBundle`・`loadFlows` やカスタム要素は含まない。
+
 ## CSS 変数
 
 以下は `<flow-player>` の表示設定。フォントはページから継承する。

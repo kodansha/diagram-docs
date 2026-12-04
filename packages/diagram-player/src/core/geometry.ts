@@ -1,4 +1,4 @@
-import type { NodeSpec, SystemSpec } from './types';
+import type { NodeSpec, SystemSpec } from './types.js';
 
 /** Grid layout: layers are columns, `row` places a node inside its column. */
 export const G = { NW: 176, NH: 58, COLW: 232, ROWH: 116, PX: 22, TOP: 92, BOT: 72 } as const;

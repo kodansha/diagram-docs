@@ -1,7 +1,7 @@
-import { migrate, SpecVersionError } from './migrate';
-import type { Bundle, FlowSpec, GlossarySpec, Issue, SystemSpec } from './types';
-import { fetchJSON } from './fetch-json';
-import { validateBundle } from './validate';
+import { migrate, SpecVersionError } from './migrate.js';
+import type { Bundle, FlowSpec, GlossarySpec, Issue, SystemSpec } from './types.js';
+import { fetchJSON } from './fetch-json.js';
+import { validateBundle } from './validate.js';
 
 export type LoadResult =
   | { ok: true; bundle: Bundle; issues: Issue[] }

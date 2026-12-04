@@ -1,8 +1,8 @@
-import { esc, rich } from './core/text';
-import { fetchJSON } from './core/fetch-json';
-import { textWidth } from './core/geometry';
-import type { StateSpec, StatesSpec, StateTransition, TermSpec } from './core/types';
-import { validateStates } from './core/validate';
+import { esc, rich } from './core/text.js';
+import { fetchJSON } from './core/fetch-json.js';
+import { textWidth } from './core/geometry.js';
+import type { StateSpec, StatesSpec, StateTransition, TermSpec } from './core/types.js';
+import { validateStates } from './core/validate.js';
 
 /**
  * <states-player src="flows/domain-states.json" theme="auto" glossary-href="glossary.html#term-">
@@ -450,4 +450,8 @@ export class StatesPlayerElement extends Base {
 
 if (globalThis.customElements && !customElements.get('states-player')) {
   customElements.define('states-player', StatesPlayerElement);
+}
+
+declare global {
+  interface HTMLElementTagNameMap { 'states-player': StatesPlayerElement }
 }
