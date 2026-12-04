@@ -283,7 +283,7 @@ export class StatesPlayerElement extends Base {
     sr.innerHTML = `<style>${CSS}</style>
 <div class="sp" data-theme="${esc(this.getAttribute('theme') ?? 'auto')}">
   <div class="head"><p class="title">${esc(spec.title)}</p>${spec.summary ? `<p class="sum">${rich(spec.summary)}</p>` : ''}</div>
-  <div class="chips" role="group" aria-label="筋書きを選ぶ"><span class="chips-k">筋書きを選ぶ</span>${spec.scenarios.map((s, i) =>
+  <div class="chips" role="group" aria-label="シナリオを選ぶ"><span class="chips-k">シナリオを選ぶ</span>${spec.scenarios.map((s, i) =>
     `<button type="button" class="chip" data-i="${i}" aria-pressed="false">${esc(s.label)}</button>`).join('')}</div>
   <div class="stage">${this.#svg()}${spec.transitions.some(t => t.by) ? '<p class="legend"><span><i class="lg"></i>自動処理が動かす</span><span><i class="lg person"></i>人が動かす（画面・CLI）</span></p>' : ''}</div>
   <div class="bar"><div class="ctl"><button type="button" class="btn prev" aria-label="前のステップ">◀</button><button type="button" class="btn play">▶ 再生</button><button type="button" class="btn next" aria-label="次のステップ">▶</button></div><ol class="steps"></ol><span class="keys"><kbd>←</kbd> <kbd>→</kbd> 移動　<kbd>Space</kbd> 再生/停止</span></div>

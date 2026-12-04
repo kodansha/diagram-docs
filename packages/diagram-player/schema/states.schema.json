@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:flow-player:states:1",
   "title": "flow-player states",
-  "description": "状態の移り変わり。状態を小さな格子に置き、遷移（同じ状態に戻るものも含む）と、遷移をたどる筋書きを書く。",
+  "description": "状態の移り変わり。状態を小さな格子に置き、遷移（同じ状態に戻るものも含む）と、遷移をたどるシナリオを書く。",
   "type": "object",
   "required": ["specVersion", "kind", "id", "title", "states", "start", "transitions", "scenarios"],
   "additionalProperties": false,

@@ -11,7 +11,7 @@
       "to": "api",
       "type": "request",
       "label": "もう1人が申し込む",
-      "note": "ミナトさんが見たページも残り1席だった。同時操作を再現する別の筋書き。",
+      "note": "ミナトさんが見たページも残り1席だった。同時操作を再現する別のシナリオ。",
       "data": {
         "start": "POST /api/events/evt_print/reservations",
         "headers": {
