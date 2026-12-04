@@ -202,6 +202,8 @@ html { scrollbar-gutter: stable }
 .doc table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.65 }
 .doc th, .doc td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line) }
 .doc th { background: var(--panel); font-size: 13px; font-weight: 600; color: var(--fg2) }
+.doc td > img { vertical-align: middle }
+.doc td:has(> img[alt=""] + code) { white-space: nowrap }
 .doc tr:last-child td { border-bottom: 0 }
 .doc tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel) 55%, transparent) }
 

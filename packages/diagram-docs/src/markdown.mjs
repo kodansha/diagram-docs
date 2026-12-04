@@ -154,7 +154,7 @@ function containers(md) {
  * Render one page. Returns the article HTML, its title (first h1), h2/h3 headings for the table of
  * contents, the front matter and the term ids it links to.
  */
-export function renderPage(source, { from, pages, flowsDir, repoUrl, branch, flowIds, decisionIds = new Map(), statesIds = new Map(), flowSteps = new Map(), root = '' }) {
+export function renderPage(source, { from, pages, flowsDir, repoUrl, branch, flowIds, decisionIds = new Map(), statesIds = new Map(), flowSteps = new Map(), assetPaths = new Map(), root = '' }) {
   const { meta, body } = parseFrontMatter(source);
   const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
   allowFewTags(md);
@@ -199,6 +199,18 @@ export function renderPage(source, { from, pages, flowsDir, repoUrl, branch, flo
     if (c.kind === 'code') t.attrJoin('class', 'code-ref');
     if (/^https?:/.test(c.href)) { t.attrSet('target', '_blank'); t.attrSet('rel', 'noopener'); }
     return link(tokens, idx, opts, env, self);
+  };
+
+  // Markdown paths are relative to the source file. Copied images may live at a different depth in the site.
+  const image = md.renderer.rules.image;
+  md.renderer.rules.image = (tokens, idx, opts, env, self) => {
+    const t = tokens[idx];
+    const src = t.attrGet('src');
+    if (src && !/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(src)) {
+      const output = assetPaths.get(posix.join(encodeURI(posix.dirname(from)), src));
+      if (output) t.attrSet('src', root + output);
+    }
+    return image(tokens, idx, opts, env, self);
   };
 
   const fence = md.renderer.rules.fence;

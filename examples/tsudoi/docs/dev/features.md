@@ -12,8 +12,8 @@ diagram-docs は 2 つのパッケージでできています。このサイト�
 
 | パッケージ | 役割 |
 |---|---|
-| `@kodansha/diagram-player` | 図の Web Component（`<flow-player>`・`<decision-player>`・`<states-player>`）、JSON の schema、`diagram-player validate` |
-| `@kodansha/diagram-docs` | Markdown から資料サイトを作る CLI（`dev`・`build`）と、コーディングエージェント向けの skill |
+| ![](flows/icons/diagram-player.svg)&nbsp;`@kodansha/diagram-player` | 図の Web Component（`<flow-player>`・`<decision-player>`・`<states-player>`）、JSON の schema、`diagram-player validate` |
+| ![](flows/icons/diagram-docs.svg)&nbsp;`@kodansha/diagram-docs` | Markdown から資料サイトを作る CLI（`dev`・`build`）と、コーディングエージェント向けの skill |
 
 ## 機能と、このデモで見る場所
 

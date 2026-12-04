@@ -227,9 +227,14 @@ function writeSite({ site, dev, out, finalOut }) {
     if (site.htmlRedirects) outputs.set(out.replace(/\/index\.html$/, '.html'), `自動で作る${label}`);
   }
   // Copied as they are: the flows folder (flows/glossary.json, …) and the site's own assets.
+  const assetPaths = new Map();
   for (const f of flowFiles) {
     const ext = f.split('.').pop().toLowerCase();
-    if (ALLOWED_EXT.has(ext) && ext !== 'html') outputs.set(`flows/${f}`, posix.join(flowsDir, f));
+    if (!ALLOWED_EXT.has(ext) || ext === 'html') continue;
+    const source = posix.join(flowsDir, f);
+    const output = `flows/${f}`;
+    outputs.set(output, source);
+    assetPaths.set(encodeURI(source), encodeURI(output));
   }
   for (const out of ['assets/site.css', 'assets/site.js', 'assets/search.json', flowFiles.length && 'assets/diagram-player.js', logoFile(site)]) {
     if (out) outputs.set(out, 'diagram-docs が書き出すファイル');
@@ -248,7 +253,7 @@ function writeSite({ site, dev, out, finalOut }) {
     const folder = posix.join(site.sourceDir, dir);
     for (const key of [folder, `${folder}/`]) if (!pages.has(key)) pages.set(key, pageHref(fileOf(f)));
   }
-  const ctx = { pages, flowsDir, repoUrl: site.repoUrl, branch: site.branch, flowIds, decisionIds, statesIds, flowSteps };
+  const ctx = { pages, flowsDir, repoUrl: site.repoUrl, branch: site.branch, flowIds, decisionIds, statesIds, flowSteps, assetPaths };
   const rendered = order.map(f => {
     const source = posix.join(site.sourceDir, f);
     const r = renderPage(read(source), { ...ctx, from: source, root: siteRoot(fileOf(f)) });
