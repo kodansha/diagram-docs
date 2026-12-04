@@ -1,5 +1,12 @@
 # @kodansha/diagram-player
 
+## 0.7.0
+
+### Patch Changes
+
+- fc52ba5: diagram-docs と diagram-player の正式ロゴをパッケージに同梱し、README とデモに掲載する。
+- 7e815fa: 状態の図の「筋書き」を「シナリオ」にそろえる。状態の図のボタンの見出しは「シナリオを選ぶ」になる。README・仕様・skill の言い方も同じにした。
+
 ## 0.6.2
 
 ### Patch Changes
