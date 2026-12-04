@@ -776,6 +776,50 @@ test('a step requested during load selects the requested flow and keeps the late
   assert.match(await page.locator('#subject').evaluate(el => el.shadowRoot.querySelector('.fp-steps .now').textContent), /two step 3/);
 });
 
+test('hide leaves out the named parts, keeps the rest, and gives the diagram the side panel\'s width', async t => {
+  const page = await pageFor(t, 'reservation/');
+  const warnings = [];
+  page.on('console', m => { if (m.type() === 'warning') warnings.push(m.text()); });
+  // Present before the first load: the terms card is shown when the flows have terms, and must stay hidden.
+  await page.evaluate(() => {
+    const src = document.querySelector('flow-player').getAttribute('src');
+    const player = document.createElement('flow-player');
+    player.id = 'subject';
+    player.setAttribute('hide', 'steps gloss legend nope');
+    player.setAttribute('src', src);
+    document.body.replaceChildren(player);
+  });
+  const player = page.locator('#subject');
+  await player.locator('.fp-stage').waitFor();
+  const shown = () => player.evaluate(el => Object.fromEntries(
+    ['.fp-stage', '.fp-svg', '.fp-controls', '.fp-legend', '.fp-panel', '[data-fold="now"]', '[data-fold="steps"]', '[data-fold="gloss"]']
+      .map(sel => [sel, getComputedStyle(el.shadowRoot.querySelector(sel)).display !== 'none'])));
+  assert.deepEqual(await shown(), {
+    '.fp-stage': true, '.fp-svg': true, '.fp-controls': true, '.fp-legend': false,
+    '.fp-panel': true, '[data-fold="now"]': true, '[data-fold="steps"]': false, '[data-fold="gloss"]': false,
+  });
+  assert.ok(warnings.some(w => w.includes('nope')), 'an unknown name is reported');
+  // Moving through steps and flows must not bring a hidden part back.
+  await player.evaluate(el => el.step(3));
+  assert.equal((await shown())['[data-fold="gloss"]'], false);
+
+  // With every card gone, the side panel leaves no empty column beside the diagram.
+  await player.evaluate(el => el.setAttribute('hide', 'now steps gloss'));
+  const widths = () => player.evaluate(el => {
+    const q = s => el.shadowRoot.querySelector(s).getBoundingClientRect().width;
+    return { main: q('.fp-main'), stage: q('.fp-stage') };
+  });
+  const s = await shown();
+  assert.equal(s['.fp-panel'], false);
+  assert.equal(s['.fp-legend'], true);
+  const w = await widths();
+  assert.ok(Math.abs(w.main - w.stage) < 1, `stage ${w.stage} fills main ${w.main}`);
+
+  // Removing the attribute brings everything back, the terms card included since these flows have terms.
+  await player.evaluate(el => el.removeAttribute('hide'));
+  assert.ok(Object.values(await shown()).every(Boolean));
+});
+
 test('Enter on a focused glossary link navigates to its definition', async t => {
   const page = await pageFor(t, 'reservation/');
   const term = page.locator('.term[data-term]').first();

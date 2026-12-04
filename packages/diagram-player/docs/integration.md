@@ -13,6 +13,18 @@
 - 動きを減らす OS 設定では移動の効果を抑えるが、ステップは進める。
 - 「使わない部分も表示」で全体の配置に切り替えられる。使用部分と全体の配置が同じ場合と、シーケンス図ではチェックボックスを表示しない。
 
+## 既存のページに図だけを置く
+
+ブログの本文のように幅の狭い場所では、サイドパネルが図の下に回り、カードと凡例が縦に長く並ぶ。`hide` 属性で要らない部分を隠せる。
+
+```html
+<flow-player src="flows/login.json" hide="steps gloss legend"></flow-player>
+```
+
+- 名前は `now`（いまのステップ）・`steps`（このフローの流れ）・`gloss`（この図に出てくる仕組み）・`legend`（凡例）。図と操作バーは隠せない。
+- `now`・`steps`・`gloss` をすべて隠すと、サイドパネルの列もなくなり、図が幅いっぱいに広がる。
+- 属性はあとから変えても反映する。知らない名前はコンソールに警告を出して無視する。
+
 ## JSON を HTML に埋め込む
 
 各 JSON の通信を省く場合は、プレーヤーが参照するパスをキーにして、同じページの `<script type="application/json" data-flow-files>` に定義を埋め込む。キーはページを基準に解決する。埋め込みに無いファイルは通常どおり取得する。3 種類のプレーヤーすべてがこの仕組みを使える。
@@ -45,6 +57,8 @@
 ```js
 import { mount, fromBundle } from '@kodansha/diagram-player';
 ```
+
+`mount` の第 3 引数 `MountOptions` は、要素の属性と同じ指定を受け取る（`flow`・`theme`・`view`・`showAll`・`glossaryHref`・`hide` など）。`hide` は `['steps', 'gloss', 'legend']` のような配列で渡し、描画後は返り値の `setHide()` で変えられる。
 
 ## CSS 変数
 
