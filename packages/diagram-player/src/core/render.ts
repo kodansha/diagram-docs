@@ -29,18 +29,26 @@ export interface MountOptions {
    * page. Unknown names are ignored with a warning.
    */
   hide?: string[];
+  /**
+   * How the architecture view is sized when the drawing is wider than the player. `follow` (default) keeps
+   * it readable and scrolls sideways to the current step; `all` shrinks it to fit the width, to see the
+   * whole map and where the step is. The viewer can switch between them. The sequence view always follows.
+   */
+  fit?: Fit;
 }
 
 /** The names `hide` understands. */
 const HIDEABLE = ['now', 'steps', 'gloss', 'legend'] as const;
 
 export type View = 'architecture' | 'sequence';
+export type Fit = 'follow' | 'all';
 
 export interface Controller {
   select(flowId: string): void;
   /** Show step `index` (0-based) of the current flow, animated, and stop playing. For links from outside ("see step 6"). */
   showStep(index: number): void;
   setView(view: View): void;
+  setFit(fit: Fit): void;
   setTheme(theme: Theme): void;
   /** Replace the parts left out (see `MountOptions.hide`). */
   setHide(names: string[]): void;
@@ -133,6 +141,9 @@ const TEMPLATE = (uid: string) => `
       <div class="fp-view" role="group" aria-label="図の種類" data-r="view">
         <button type="button" data-v="architecture">構成図</button><button type="button" data-v="sequence">シーケンス図</button>
       </div>
+      <div class="fp-view" role="group" aria-label="構成図の大きさ" data-r="fit">
+        <button type="button" data-f="all" title="図全体を枠の幅に収める">全体</button><button type="button" data-f="follow" title="読める大きさで、いまのステップを追う">追う</button>
+      </div>
       <label class="fp-opt" data-r="allOpt"><input type="checkbox" data-r="all">使わない部分も表示</label>
       <label class="fp-opt">速度 <select data-r="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
     </div>
@@ -201,6 +212,7 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let showAll = !!opts.showAll;
   let view: View = opts.view === 'sequence' ? 'sequence' : 'architecture';
+  let fitMode: Fit = opts.fit === 'all' ? 'all' : 'follow';
   const FULL = new Layout(system);
   let L = FULL;
   /** Narrowest column pitch: a standard-width node plus the smallest gap (wider nodes widen only their own column). */
@@ -441,6 +453,7 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
       const max = `calc(var(--_maxh) * ${vb.w / vb.h})`;
       svg.style.setProperty('--_maxw', capped ? max : 'none');
       svg.style.setProperty('--_minw', capped ? `min(${min}, ${max})` : min);
+      r.fit.hidden = true;
       return;
     }
     const canvasW = (r.canvas as HTMLElement).clientWidth - 12;
@@ -449,7 +462,11 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
     // both sides of it, including a long blank tail at the end of the horizontal scrollbar.
     const maxH = parseFloat(getComputedStyle(svg).maxHeight);
     const heightWidth = Number.isFinite(maxH) && maxH > 0 ? vb.w * maxH / vb.h : Infinity;
-    svg.style.setProperty('--_minw', `${Math.floor(Math.min(min, heightWidth))}px`);
+    const readable = Math.floor(Math.min(min, heightWidth));
+    // The fit switch only matters when the readable size overflows; where it already fits, both are the same.
+    r.fit.hidden = !(canvasW > 0) || readable <= canvasW;
+    // 100% rather than 0 for `all`: the same width, but a transition from it to the readable size starts moving at once.
+    svg.style.setProperty('--_minw', fitMode === 'all' ? '100%' : `${readable}px`);
   };
   const setViewBox = (w: number, h: number) => {
     vb = { w, h };
@@ -638,6 +655,7 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
     svg.classList.toggle('seqmode', isSeq);
     r.allOpt.hidden = isSeq || !showAllChangesLayout(flow);
     [...r.view.children].forEach((b: Element) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.v === view)));
+    [...r.fit.children].forEach((b: Element) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.f === fitMode)));
     if (isSeq) {
       buildSeq(flow);
       cancelAnimationFrame(vbRaf);
@@ -860,6 +878,34 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
     view = v;
     refreshView(false);
     show(idx, false);
+  });
+
+  // Switching grows or shrinks the drawing smoothly, keeping the current step in the middle of the canvas
+  // the whole way, so it reads as zooming in on (or out from) where the flow is. Reduced motion switches at once.
+  let fitRaf = 0, fitTimer = 0;
+  const FIT_MS = 400;
+  function setFit(f: Fit) {
+    if (f === fitMode) return;
+    fitMode = f;
+    [...r.fit.children].forEach((b: Element) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.f === fitMode)));
+    cancelAnimationFrame(fitRaf); clearTimeout(fitTimer);
+    const animate = !reduce.matches && view === 'architecture' && !r.fit.hidden;
+    svg.classList.toggle('fitting', animate);
+    updateSvgWidth();
+    // Back to the readable size: bring the current step into view, wherever the canvas was left.
+    const settle = () => { followEnd(true); placeInsp(); };
+    if (!animate) { settle(); return; }
+    const end = performance.now() + FIT_MS + 50;
+    const tick = (now: number) => {
+      settle();
+      if (now < end) fitRaf = requestAnimationFrame(tick);
+    };
+    fitRaf = requestAnimationFrame(tick);
+    fitTimer = window.setTimeout(() => { svg.classList.remove('fitting'); settle(); }, FIT_MS + 80);
+  }
+  r.fit.addEventListener('click', (e: Event) => {
+    const f = (e.target as HTMLElement).closest<HTMLElement>('[data-f]')?.dataset.f as Fit | undefined;
+    if (f) setFit(f);
   });
 
   function select(id: string) {
@@ -1085,7 +1131,7 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
     if (pinned && !animating) openInsp(); else if (!pinned) insp.hidden = true;
   });
   r.canvas.addEventListener('scroll', placeInsp, { passive: true });
-  const onResize = () => { updateSvgWidth(); respace(); followSequenceEnd(); placeInsp(); };
+  const onResize = () => { updateSvgWidth(); respace(); followEnd(); placeInsp(); };
   const ro = new ResizeObserver(onResize);
   ro.observe(stage);
   ro.observe(r.canvas as HTMLElement); // the canvas narrows with the page even when the drawing inside does not
@@ -1094,31 +1140,60 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
   window.addEventListener('resize', onResize);
 
   // ---- playback ----
-  function followSequencePoint(x: number, y: number) {
-    if (!seq) return;
+  // Keep the moving step in view when the drawing is wider than the canvas: the sequence view always, the
+  // architecture view while it is at its readable size (fit `follow`). With fit `all` nothing overflows.
+  function followPoint(x: number, y: number, center = false) {
     const c = r.canvas as HTMLElement;
     if (c.scrollWidth <= c.clientWidth) return;
     // Use the rendered SVG transform: max-height can letterbox the drawing inside its element.
     const m = svg.getScreenCTM();
     if (!m) return;
     const px = x * m.a + y * m.c + m.e - c.getBoundingClientRect().left - c.clientLeft;
-    // Leave room for the arrowhead and its participant's header at arrival. Only move near an edge,
-    // so short arrows already in view do not make the canvas drift on every step.
-    const pad = Math.min(c.clientWidth / 3, seqSp.hw * Math.abs(m.a) / 2 + 16);
+    if (center) { c.scrollTo({ left: c.scrollLeft + px - c.clientWidth / 2, behavior: 'instant' }); return; }
+    // Leave room for the arrowhead and the box it arrives at: half a participant's header in the sequence
+    // view, a whole node in the architecture view (the arrow ends at the node's near edge). Only move near
+    // an edge, so short arrows already in view do not make the canvas drift on every step.
+    const room = seq ? seqSp.hw : G.NW;
+    const pad = Math.min(c.clientWidth / 3, room * Math.abs(m.a) / (seq ? 2 : 1) + 16);
     const shift = px < pad ? px - pad : px > c.clientWidth - pad ? px - (c.clientWidth - pad) : 0;
     if (shift) c.scrollTo({ left: c.scrollLeft + shift, behavior: 'instant' });
   }
 
-  function followSequenceEnd() {
-    // Scaling can move a completed step's destination even when its spacing stays unchanged.
-    // An active animation already follows its tip each frame; leave its progress and timer alone.
-    if (!seq || animating) return;
-    if (flow.steps[idx].from === flow.steps[idx].to) {
+  /** Bring a whole architecture node into view (centered when asked, or when it is wider than the canvas). */
+  function followBox(B: { x: number; w: number }, center: boolean) {
+    const c = r.canvas as HTMLElement;
+    if (c.scrollWidth <= c.clientWidth) return;
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const off = m.e - c.getBoundingClientRect().left - c.clientLeft;
+    const a = B.x * m.a + off, b = (B.x + B.w) * m.a + off, gap = 16;
+    let shift = 0;
+    if (center || b - a + 2 * gap > c.clientWidth) shift = (a + b) / 2 - c.clientWidth / 2;
+    else if (a < gap) shift = a - gap;
+    else if (b > c.clientWidth - gap) shift = b - (c.clientWidth - gap);
+    if (shift) c.scrollTo({ left: c.scrollLeft + shift, behavior: 'instant' });
+  }
+
+  /** Where the moving packet (or a pulsing box) is now, so a fit change mid-step keeps that in view. */
+  let tip: { x: number; y: number } | null = null;
+  const followTip = (x: number, y: number) => { tip = { x, y }; followPoint(x, y); };
+
+  function followEnd(center = false) {
+    if (!flow) return;
+    // While a step is moving, follow where it is now, not where it will arrive: playback follows the packet
+    // each frame, and pulling the canvas to the destination would push the packet out of view. Resizes leave
+    // it to playback; a fit change (center) centers the packet.
+    if (animating) { if (center && tip) followPoint(tip.x, tip.y, true); return; }
+    // Arrived (or scaled after arriving): the whole destination node in the architecture view, which can be
+    // wider than the room left beside the arrowhead; the arrowhead's end in the sequence view.
+    const s = flow.steps[idx];
+    if (!seq) { const B = L.box(s.to); followBox({ x: B.x, w: B.w }, center); return; }
+    if (s.from === s.to || !trail.getAttribute('d')) {
       const B = stepBox(idx);
-      followSequencePoint(B.x + B.w / 2, B.y + B.h / 2);
+      followPoint(B.x + B.w / 2, B.y + B.h / 2, center);
     } else {
       const p = trail.getPointAtLength(trail.getTotalLength());
-      followSequencePoint(p.x, p.y);
+      followPoint(p.x, p.y, center);
     }
   }
 
@@ -1150,7 +1225,7 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
       const B = stepBox(i);
       place(B.x + B.w / 2, B.y - 2);
       frame = t => {
-        followSequencePoint(B.x + B.w / 2, B.y + B.h / 2);
+        followTip(B.x + B.w / 2, B.y + B.h / 2);
         const ph = (t * 2) % 1, k = t >= 1 ? 0 : ph * 14;
         pulse.setAttribute('x', String(B.x - k)); pulse.setAttribute('y', String(B.y - k));
         pulse.setAttribute('width', String(B.w + 2 * k)); pulse.setAttribute('height', String(B.h + 2 * k));
@@ -1174,13 +1249,14 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
         const p = trail.getPointAtLength(len * t);
         packet.setAttribute('transform', `translate(${p.x},${p.y})`);
         packet.setAttribute('visibility', t >= 1 ? 'hidden' : 'visible');
-        followSequencePoint(p.x, p.y);
+        followTip(p.x, p.y);
         if (t >= 1) trail.setAttribute('marker-end', `url(#${uid}-arrow)`);
       };
     }
 
     const arrive = () => {
       animating = false;
+      followEnd();
       if (pinned) openInsp();
       if (!playing || my !== run) return;
       timer = window.setTimeout(() => {
@@ -1241,11 +1317,12 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
       show(i, true);
     },
     setView(v: View) { if (v !== view) { view = v; refreshView(false); show(idx, false); } },
+    setFit,
     setTheme(theme) { fp.dataset.theme = theme; },
     setHide,
     destroy() {
       stopPlayback(); ++run;
-      cancelAnimationFrame(raf); cancelAnimationFrame(vbRaf);
+      cancelAnimationFrame(raf); cancelAnimationFrame(vbRaf); cancelAnimationFrame(fitRaf); clearTimeout(fitTimer);
       clearTimeout(respaceTimer); clearTimeout(movingTimer);
       stopStepAnimation();
       stopTermAnimation();

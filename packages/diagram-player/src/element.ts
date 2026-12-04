@@ -1,5 +1,5 @@
 import { fromBundle, loadFlows, type LoadResult } from './core/load.js';
-import { mount, renderIssues, renderLoading, type Controller, type Theme } from './core/render.js';
+import { mount, renderIssues, renderLoading, type Controller, type Fit, type Theme } from './core/render.js';
 import type { Bundle } from './core/types.js';
 
 /**
@@ -10,6 +10,8 @@ import type { Bundle } from './core/types.js';
  *   theme     auto (follows the OS) | light | dark | document (follows `dark` class / data-theme on <html>).
  *   hash-nav  opt-in: tabs update location.hash, and #<flow-id> in the URL picks the flow.
  *   hide      parts to leave out (space separated): now, steps, gloss, legend. E.g. hide="steps gloss legend".
+ *   fit       how a wide architecture view first opens: follow (default; readable size, scrolls to the step)
+ *             | all (the whole diagram shrunk to the width). The viewer can switch with the 全体／追う buttons.
  *
  * Or set the `data` property to { system, flows } instead of using src.
  */
@@ -17,7 +19,7 @@ import type { Bundle } from './core/types.js';
 const Base = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
 
 export class FlowPlayerElement extends Base {
-  static observedAttributes = ['src', 'flow', 'theme', 'hide'];
+  static observedAttributes = ['src', 'flow', 'theme', 'hide', 'fit'];
 
   #ctrl: Controller | null = null;
   #data: Bundle | null = null;
@@ -58,9 +60,16 @@ export class FlowPlayerElement extends Base {
     else if (name === 'flow' && val) this.#ctrl?.select(val);
     else if (name === 'theme') this.#applyTheme();
     else if (name === 'hide') this.#ctrl?.setHide(this.#hide());
+    else if (name === 'fit') this.#ctrl?.setFit(this.#fit());
   }
 
   #hide(): string[] { return (this.getAttribute('hide') ?? '').split(/\s+/).filter(Boolean); }
+
+  #fit(): Fit {
+    const v = this.getAttribute('fit');
+    if (v && v !== 'all' && v !== 'follow') console.warn(`[flow-player] fit: 知らない値「${v}」は無視します（all / follow）`);
+    return v === 'all' ? 'all' : 'follow';
+  }
 
   #theme(): Theme {
     const t = this.getAttribute('theme') ?? 'auto';
@@ -106,6 +115,7 @@ export class FlowPlayerElement extends Base {
       view: this.getAttribute('view') === 'sequence' ? 'sequence' : 'architecture',
       glossaryHref: this.getAttribute('glossary-href') ?? undefined,
       hide: this.#hide(),
+      fit: this.#fit(),
       onFlowChange: id => {
         if (this.hasAttribute('hash-nav')) history.replaceState(null, '', `#${id}`);
         this.dispatchEvent(new CustomEvent('flowchange', { detail: { id }, bubbles: true }));
