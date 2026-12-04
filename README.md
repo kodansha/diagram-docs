@@ -78,7 +78,7 @@ README の画像・動画を更新するときは [再生成手順](docs/readme/
 1. パッケージを変える PR で `corepack pnpm changeset` を流し、変更の説明を足す
 2. main に入ると、Release のワークフローが「Version Packages」の PR を作る
 3. その PR をマージすると、版の上がったパッケージが npm に出る
-4. 権限のある人が、そのマージコミットに `@kodansha/diagram-player@<版>` と `@kodansha/diagram-docs@<版>` のタグを付けて push する（org のルールで CI からはタグを作れない）。GitHub Release は作らず、変更点は各パッケージの `CHANGELOG.md` に残す
+4. 権限のある人が、そのマージコミットに、npm に出たパッケージだけ `<パッケージ名>@<出た版>`（例：`@kodansha/diagram-player@0.8.0`）のタグを付けて push する（org のルールで CI からはタグを作れない）。片方だけが出る回もあるので、どれが出たかは Version Packages の PR で版が上がったパッケージで確かめる。GitHub Release は作らず、変更点は各パッケージの `CHANGELOG.md` に残す
 
 2 つのパッケージは同じ版で上げる（`.changeset/config.json` の `linked`）。
 
