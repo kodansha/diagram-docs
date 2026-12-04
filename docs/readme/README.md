@@ -44,7 +44,17 @@ mmdc -i docs/readme/opening-architecture.mmd -o docs/readme/opening-architecture
 - `TTS=polly` で Amazon Polly に切り替えられる。AWS CLI の認証が必要で、BGM を付ける場合は Google 側の準備も必要。
 - 音声と BGM は `node_modules/.cache/readme-video/` に保存され、同じ内容なら再利用される。
 
-ルート README の表紙と再生リンクは、このフォルダの PNG と MP4 を相対パスで参照する。
+ルート README の画像は、このフォルダの PNG を相対パスで参照する。
+
+ルート README の動画プレイヤーは、GitHub にアップロードした `demo.mp4` の URL（`https://github.com/user-attachments/assets/...`）を埋め込んでいる。リポジトリ内の MP4 を相対パスで書くとリンクにしかならないため。動画を作り直したら、変更の PR にアップロードして README の URL を差し替える。
+
+```bash
+gh pr comment <PR番号> --attach docs/readme/demo.mp4
+```
+
+`--attach` は GitHub CLI v2.99.0 以降で使える。古い CLI では `unknown flag: --attach` になるため、更新するか、PR のコメント欄に MP4 をドラッグして同じ URL を得る。
+
+コメントに入った URL を、README の URL と置き換える。動画の上限は Free プランで 10MB、有料プランで 100MB。
 
 ## 紹介動画の構成
 
