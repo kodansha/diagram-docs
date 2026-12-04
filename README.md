@@ -6,24 +6,13 @@
 
 https://github.com/user-attachments/assets/99cdc442-064f-4908-8609-05c7ca68a2b2
 
-**[ブラウザで触れるデモ](https://kodansha.github.io/diagram-docs/)** ／ [デモの見どころ](examples/tsudoi/docs/dev/README.md)
-
-静的な構成図は、システムの全体像やサービスのつながりを共有するのに向いている。diagram-docs は、その図を読んだ人が「どの順番で動く？」「この矢印で何が流れる？」「失敗したらどこへ進む？」と気になったとき、図の上で答えを探せるようにする。
-
-| 知りたいこと | 図の上でできること |
-|---|---|
-| どこに何があり、どの順番で動く？ | 公式アイコンと入れ子の枠で AWS の構成を見渡し、同じ図で処理を一歩ずつ再生する |
-| 矢印の先に何が渡る？ | 矢印を押して HTTP・SQL・JSON を開き、同じ流れをシーケンス図に切り替える |
-| このサービスは何を担当している？ | ノードから用語の解説を開き、仕組み・この構成での使い方・設定の落とし穴を読む |
-| 入力やタイミングが違うとどうなる？ | 入力例を替えて判定が止まる規則を比べ、別のシナリオで状態の変化を再生する |
-
-[デモサイト](https://kodansha.github.io/diagram-docs/) で、すぐに試せる。手元では開発手順の `corepack pnpm docs:dev` で開ける。
+**[ブラウザで触れるデモ](https://kodansha.github.io/diagram-docs/)**
 
 ## できること
 
 ### 構成図と通信の再生 — `<flow-player>`
 
-CloudFront と S3 による画面配信、VPC 内の申込処理、定期起動する通知タスクとログを、一枚の構成図からたどれる。VPC やサブネットは入れ子の枠で分け、AWS のサービスは公式 SVG で見分けられる。図のノードや境界には独自の SVG も使える。[AWS 構成図サンプル](examples/tsudoi/docs/dev/aws-architecture.md)
+CloudFront と S3 による画面配信、VPC 内の申込処理、定期起動する通知タスクとログを、一枚の構成図からたどれる。VPC やサブネットは入れ子の枠で分け、AWS のサービスは公式 SVG で見分けられる。図のノードや境界には独自の SVG も使える。処理は一歩ずつ再生でき、矢印を押すと HTTP・SQL・JSON の中身が開く。同じ流れはシーケンス図にも切り替えられる。[AWS 構成図サンプル](https://kodansha.github.io/diagram-docs/aws-architecture/)
 
 <img src="docs/readme/aws-architecture.png" alt="AWS公式アイコンで画面配信、VPC内の申込処理、メール配信、定期起動とログを描いた構成図" width="900">
 
