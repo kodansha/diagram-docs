@@ -1,5 +1,20 @@
 # @kodansha/diagram-docs
 
+## 0.7.0
+
+### Minor Changes
+
+- f48c8db: メニューの見出しを開け閉めできるようにする。設定の `groups` に `{ name, open, groups }` を書くと、その見出しにボタンが付き、下に別の見出しを入れられる
+
+### Patch Changes
+
+- ce338db: 書き方ガイドと skill の「地図」を「構成図」にそろえる
+- fc52ba5: diagram-docs と diagram-player の正式ロゴをパッケージに同梱し、README とデモに掲載する。
+- 7e815fa: 状態の図の「筋書き」を「シナリオ」にそろえる。状態の図のボタンの見出しは「シナリオを選ぶ」になる。README・仕様・skill の言い方も同じにした。
+- Updated dependencies [fc52ba5]
+- Updated dependencies [7e815fa]
+  - @kodansha/diagram-player@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
