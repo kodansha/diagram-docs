@@ -52,6 +52,8 @@ mmdc -i docs/readme/opening-architecture.mmd -o docs/readme/opening-architecture
 gh pr comment <PR番号> --attach docs/readme/demo.mp4
 ```
 
+`--attach` は GitHub CLI v2.99.0 以降で使える。古い CLI では `unknown flag: --attach` になるため、更新するか、PR のコメント欄に MP4 をドラッグして同じ URL を得る。
+
 コメントに入った URL を、README の URL と置き換える。動画の上限は Free プランで 10MB、有料プランで 100MB。
 
 ## 紹介動画の構成
