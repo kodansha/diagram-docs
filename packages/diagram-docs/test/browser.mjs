@@ -820,6 +820,126 @@ test('hide leaves out the named parts, keeps the rest, and gives the diagram the
   assert.ok(Object.values(await shown()).every(Boolean));
 });
 
+// The architecture view at phone width: `all` fits the whole map, `follow` keeps it readable and scrolls to the step.
+const archView = el => {
+  const root = el.shadowRoot, canvas = root.querySelector('.fp-canvas'), c = canvas.getBoundingClientRect();
+  const to = root.querySelector('[data-r="nodes"] .to')?.getBoundingClientRect();
+  const fit = root.querySelector('[data-r="fit"]');
+  return {
+    overflow: canvas.scrollWidth - canvas.clientWidth,
+    toVisible: !!to && to.left >= c.left - 1 && to.right <= c.left + canvas.clientWidth + 1,
+    switchShown: !fit.hidden,
+    pressed: fit.querySelector('[aria-pressed="true"]')?.dataset.f,
+  };
+};
+
+test('fit switches a wide architecture view between the whole map and following the step', async t => {
+  const { page, player } = await bundledPlayer(t, wideBundle);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await player.evaluate(el => el.step(1)); // cancel autoplay
+  await page.waitForTimeout(250); // let responsive spacing settle
+  let v = await player.evaluate(archView);
+  assert.equal(v.switchShown, true, 'the switch is offered when the diagram overflows');
+  assert.equal(v.pressed, 'follow', 'follow is the default');
+  assert.ok(v.overflow > 100, `fixture requires horizontal scrolling: ${v.overflow}`);
+
+  // follow: each step scrolls to where it arrives, in both directions, also without animation.
+  for (const step of [13, 14, 1, 15]) {
+    await player.evaluate((el, step) => el.step(step), step);
+    assert.equal((await player.evaluate(archView)).toVisible, true, `destination of step ${step} in view`);
+  }
+
+  // all: the whole diagram fits the width, so there is nothing to scroll.
+  await player.locator('[data-f="all"]').click();
+  v = await player.evaluate(archView);
+  assert.equal(v.pressed, 'all');
+  assert.ok(v.overflow <= 0, `whole diagram fits: overflow ${v.overflow}`);
+  await player.evaluate(el => el.step(13));
+  assert.ok((await player.evaluate(archView)).overflow <= 0, 'steps do not bring the scrolling back');
+
+  // Back to follow: the canvas returns to the current step at once, even after scrolling elsewhere.
+  await player.evaluate(el => { el.shadowRoot.querySelector('[data-f="follow"]').click(); el.shadowRoot.querySelector('.fp-canvas').scrollLeft = 0; });
+  await player.locator('[data-f="all"]').click();
+  await player.locator('[data-f="follow"]').click();
+  v = await player.evaluate(archView);
+  assert.ok(v.overflow > 100 && v.toVisible, 'readable again and the current step is in view');
+
+  // Animated steps follow the moving packet as well.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const outside = await player.evaluate(async el => {
+    const root = el.shadowRoot, canvas = root.querySelector('.fp-canvas'), packet = root.querySelector('[data-r="packet"]');
+    el.step(1);
+    await new Promise(r => setTimeout(r, 100));
+    canvas.scrollLeft = 0;
+    el.step(14); // n0 → n13, across the whole map
+    const out = [], deadline = performance.now() + 3000;
+    while (true) {
+      await new Promise(requestAnimationFrame);
+      if (packet.getAttribute('visibility') === 'hidden') break;
+      const c = canvas.getBoundingClientRect(), p = packet.getBoundingClientRect(), x = p.left + p.width / 2;
+      if (x < c.left || x > c.left + canvas.clientWidth) out.push(x);
+      if (performance.now() > deadline) throw new Error('Arrow did not arrive');
+    }
+    return out;
+  });
+  assert.deepEqual(outside, [], 'moving packet stays in view');
+  assert.equal((await player.evaluate(archView)).toVisible, true, 'destination in view on arrival');
+
+  // With motion the switch grows the drawing smoothly, keeping the current step in view on the way and at the end.
+  const zoom = await player.evaluate(async el => {
+    const root = el.shadowRoot, svg = root.querySelector('svg'), canvas = root.querySelector('.fp-canvas');
+    el.step(13);
+    await new Promise(r => setTimeout(r, 100));
+    root.querySelector('[data-f="all"]').click();
+    await new Promise(r => setTimeout(r, 600));
+    const from = svg.getBoundingClientRect().width;
+    root.querySelector('[data-f="follow"]').click();
+    const widths = [], hidden = [], t0 = performance.now();
+    while (performance.now() - t0 < 600) {
+      await new Promise(requestAnimationFrame);
+      widths.push(svg.getBoundingClientRect().width);
+      const c = canvas.getBoundingClientRect(), to = root.querySelector('[data-r="nodes"] .to').getBoundingClientRect();
+      const mid = (to.left + to.right) / 2;
+      if (mid < c.left || mid > c.left + canvas.clientWidth) hidden.push(mid);
+    }
+    return { from, widths, hidden };
+  });
+  const to = zoom.widths.at(-1);
+  assert.ok(to > zoom.from + 100, `grows back: ${zoom.from} → ${to}`);
+  assert.ok(zoom.widths.some(w => w > zoom.from + 20 && w < to - 20), 'passes through sizes in between');
+  assert.deepEqual(zoom.hidden, [], 'the current step stays in view while zooming');
+  assert.equal((await player.evaluate(archView)).toVisible, true, 'destination in view after zooming');
+
+  // The attribute switches it from outside, and the sequence view has no switch.
+  await player.evaluate(el => el.setAttribute('fit', 'all'));
+  await page.waitForTimeout(600); // the transition
+  assert.ok((await player.evaluate(archView)).overflow <= 0, 'fit="all" set later applies');
+  await player.locator('[data-v="sequence"]').click();
+  assert.equal((await player.evaluate(archView)).switchShown, false, 'no switch in the sequence view');
+});
+
+test('fit="all" opens fitted, and the switch is left out where the diagram already fits', async t => {
+  const page = await pageFor(t);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const warnings = [];
+  page.on('console', m => { if (m.type() === 'warning') warnings.push(m.text()); });
+  await page.evaluate(bundle => {
+    const small = { system: { specVersion: 1, name: 'Small', layers: [{ id: 'a', label: 'a' }, { id: 'b', label: 'b' }], nodes: [{ id: 'a', label: 'a', layer: 'a', row: 0 }, { id: 'b', label: 'b', layer: 'b', row: 0 }] },
+      flows: [{ specVersion: 1, id: 's', title: 'S', steps: [{ from: 'a', to: 'b', type: 'request', label: 'x' }] }] };
+    const make = (id, data, fit) => { const p = document.createElement('flow-player'); p.id = id; if (fit) p.setAttribute('fit', fit); p.data = data; return p; };
+    document.body.replaceChildren(make('wide', bundle, 'all'), make('small', small), make('odd', small, 'zoom'));
+  }, wideBundle);
+  await page.locator('#wide').locator('.fp-stage').waitFor();
+  await page.waitForTimeout(250);
+  const wide = await page.locator('#wide').evaluate(archView);
+  assert.equal(wide.pressed, 'all');
+  assert.ok(wide.overflow <= 0, `opens fitted: overflow ${wide.overflow}`);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.waitForTimeout(250);
+  assert.equal((await page.locator('#small').evaluate(archView)).switchShown, false, 'nothing to switch when it fits');
+  assert.ok(warnings.some(w => w.includes('zoom')), 'an unknown value is reported');
+});
+
 test('Enter on a focused glossary link navigates to its definition', async t => {
   const page = await pageFor(t, 'reservation/');
   const term = page.locator('.term[data-term]').first();

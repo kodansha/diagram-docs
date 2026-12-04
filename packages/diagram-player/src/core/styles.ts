@@ -50,6 +50,7 @@ export const CSS = `
 /* Fill the width, but never grow taller than the window, so the whole diagram stays in view on wide screens. */
 .fp-svg{--_maxh:var(--fp-max-height, calc(100vh - 160px)); display:block; width:100%; min-width:var(--_minw, 860px); height:auto; max-height:var(--_maxh)}
 .fp-svg.seqmode{max-width:var(--_maxw, none)}
+.fp-svg.fitting{transition:min-width .4s cubic-bezier(.4,0,.2,1)}
 
 .fp-controls{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:12px 14px; border-top:1px solid var(--_line)}
 .fp-transport{display:flex; gap:6px}
