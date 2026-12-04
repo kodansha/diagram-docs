@@ -39,6 +39,7 @@ pnpm add -D @kodansha/diagram-player
 | `view` | `architecture`（既定）・`sequence`。閲覧中も構成図とシーケンス図を切り替えられる |
 | `glossary-href` | 用語ページへのリンクの接頭辞。例：`glossary/#term-`（末尾に用語 id が付く） |
 | `show-all` | 流れで使わない列・ノードも表示する。既定ではその流れで使う列・行だけを表示 |
+| `hide` | 隠す部分を空白区切りで指定する。`now`（いまのステップ）・`steps`（このフローの流れ）・`gloss`（この図に出てくる仕組み）・`legend`（凡例）。例：`hide="steps gloss legend"`。知らない名前は警告を出して無視する |
 
 判定・状態の図は `src` にそれぞれ 1 つの JSON を指定する。`theme` は `auto`・`light`・`dark`、`glossary-href` は流れの図と同様に指定できる。
 

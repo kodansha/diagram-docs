@@ -9,6 +9,7 @@ import type { Bundle } from './core/types.js';
  *   flow      id of the flow shown first.
  *   theme     auto (follows the OS) | light | dark | document (follows `dark` class / data-theme on <html>).
  *   hash-nav  opt-in: tabs update location.hash, and #<flow-id> in the URL picks the flow.
+ *   hide      parts to leave out (space separated): now, steps, gloss, legend. E.g. hide="steps gloss legend".
  *
  * Or set the `data` property to { system, flows } instead of using src.
  */
@@ -16,7 +17,7 @@ import type { Bundle } from './core/types.js';
 const Base = (globalThis.HTMLElement ?? class {}) as typeof HTMLElement;
 
 export class FlowPlayerElement extends Base {
-  static observedAttributes = ['src', 'flow', 'theme'];
+  static observedAttributes = ['src', 'flow', 'theme', 'hide'];
 
   #ctrl: Controller | null = null;
   #data: Bundle | null = null;
@@ -56,7 +57,10 @@ export class FlowPlayerElement extends Base {
     if (name === 'src') this.#load();
     else if (name === 'flow' && val) this.#ctrl?.select(val);
     else if (name === 'theme') this.#applyTheme();
+    else if (name === 'hide') this.#ctrl?.setHide(this.#hide());
   }
+
+  #hide(): string[] { return (this.getAttribute('hide') ?? '').split(/\s+/).filter(Boolean); }
 
   #theme(): Theme {
     const t = this.getAttribute('theme') ?? 'auto';
@@ -101,6 +105,7 @@ export class FlowPlayerElement extends Base {
       showAll: this.hasAttribute('show-all'),
       view: this.getAttribute('view') === 'sequence' ? 'sequence' : 'architecture',
       glossaryHref: this.getAttribute('glossary-href') ?? undefined,
+      hide: this.#hide(),
       onFlowChange: id => {
         if (this.hasAttribute('hash-nav')) history.replaceState(null, '', `#${id}`);
         this.dispatchEvent(new CustomEvent('flowchange', { detail: { id }, bubbles: true }));

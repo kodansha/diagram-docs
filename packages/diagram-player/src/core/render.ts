@@ -23,7 +23,16 @@ export interface MountOptions {
    * the explanation links there for reading at length.
    */
   glossaryHref?: string;
+  /**
+   * Parts below or beside the diagram to leave out, by name: `now` (the current step), `steps` (the list of
+   * steps), `gloss` (the terms used in the diagram) and `legend`. For embedding just the diagram in a narrow
+   * page. Unknown names are ignored with a warning.
+   */
+  hide?: string[];
 }
+
+/** The names `hide` understands. */
+const HIDEABLE = ['now', 'steps', 'gloss', 'legend'] as const;
 
 export type View = 'architecture' | 'sequence';
 
@@ -33,6 +42,8 @@ export interface Controller {
   showStep(index: number): void;
   setView(view: View): void;
   setTheme(theme: Theme): void;
+  /** Replace the parts left out (see `MountOptions.hide`). */
+  setHide(names: string[]): void;
   destroy(): void;
 }
 
@@ -125,7 +136,7 @@ const TEMPLATE = (uid: string) => `
       <label class="fp-opt" data-r="allOpt"><input type="checkbox" data-r="all">使わない部分も表示</label>
       <label class="fp-opt">速度 <select data-r="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
     </div>
-    <div class="fp-legend">
+    <div class="fp-legend" data-r="legend">
       <span><i style="background:var(--_request)"></i>リクエスト</span>
       <span><i style="background:var(--_response)"></i>レスポンス</span>
       <span><i style="background:var(--_async)"></i>非同期（キュー）</span>
@@ -135,7 +146,7 @@ const TEMPLATE = (uid: string) => `
       <span><span class="fp-kbd">Space</span> 再生/停止 <span class="fp-kbd">←</span><span class="fp-kbd">→</span> 移動 <span class="fp-kbd">I</span> 通信内容</span>
     </div>
   </section>
-  <aside class="fp-panel">
+  <aside class="fp-panel" data-r="panel">
     <div class="fp-card" aria-live="polite" data-r="now" data-fold="now">
       <div class="fp-now-head fp-card-h"><span class="fp-count" data-r="nowCount"></span><span class="fp-chip" data-r="nowKind"></span><span class="fp-via" data-r="nowVia"></span><button class="fp-fold" type="button"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button></div>
       <p class="fp-label" data-r="nowLabel"></p>
@@ -144,7 +155,7 @@ const TEMPLATE = (uid: string) => `
       <div class="fp-terms" data-r="nowTerms" hidden></div>
       <div class="fp-data" data-r="nowData"></div>
     </div>
-    <div class="fp-card" data-fold="steps"><div class="fp-card-h"><span class="fp-card-t">このフローの流れ</span><button class="fp-fold" type="button"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button></div><p class="fp-summary" data-r="summary"></p><ol class="fp-steps" data-r="steps"></ol></div>
+    <div class="fp-card" data-r="stepsCard" data-fold="steps"><div class="fp-card-h"><span class="fp-card-t">このフローの流れ</span><button class="fp-fold" type="button"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button></div><p class="fp-summary" data-r="summary"></p><ol class="fp-steps" data-r="steps"></ol></div>
     <div class="fp-card fp-gloss" data-r="gloss" data-fold="gloss" hidden>
       <div class="fp-card-h"><span class="fp-card-t">この図に出てくる仕組み</span><button class="fp-fold" type="button"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg></button></div>
       <div class="fp-gloss-list" data-r="glossNow"></div>
@@ -697,6 +708,19 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
 
   r.tabs.hidden = bundle.flows.length < 2;
 
+  // `hide` uses its own attribute rather than `hidden`, so code that shows a part when it has content (the
+  // terms card) cannot bring back a part the page asked to leave out. With the whole side panel gone, the
+  // diagram takes the full width.
+  function setHide(names: string[]) {
+    for (const n of names) if (!(HIDEABLE as readonly string[]).includes(n)) console.warn(`[flow-player] hide: 知らない名前「${n}」は無視します（${HIDEABLE.join(' / ')}）`);
+    const parts: Record<(typeof HIDEABLE)[number], HTMLElement> = { now: r.now, steps: r.stepsCard, gloss: r.gloss, legend: r.legend };
+    for (const [n, el] of Object.entries(parts)) el.toggleAttribute('data-off', names.includes(n));
+    const empty = [r.now, r.stepsCard, r.gloss].every((c: HTMLElement) => c.hasAttribute('data-off') || c.hidden);
+    r.panel.toggleAttribute('data-off', empty);
+    r.panel.parentElement!.classList.toggle('fp-solo', empty);
+  }
+  setHide(opts.hide ?? []);
+
   // Each card in the side panel folds to its header row, so the cards you need stay in view. The state
   // is remembered per browser; storage may be unavailable, which only means it isn't remembered.
   fp.querySelectorAll<HTMLElement>('.fp-panel [data-fold]').forEach(card => {
@@ -1218,6 +1242,7 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
     },
     setView(v: View) { if (v !== view) { view = v; refreshView(false); show(idx, false); } },
     setTheme(theme) { fp.dataset.theme = theme; },
+    setHide,
     destroy() {
       stopPlayback(); ++run;
       cancelAnimationFrame(raf); cancelAnimationFrame(vbRaf);

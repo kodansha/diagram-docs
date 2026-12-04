@@ -32,7 +32,7 @@ export const CSS = `
 @media (prefers-color-scheme: dark){ .fp[data-theme="auto"]{${DARK}} }
 .fp[data-theme="dark"]{${DARK}}
 .fp *{box-sizing:border-box}
-.fp [hidden]{display:none!important}
+.fp [hidden],.fp [data-off]{display:none!important}
 .fp button:focus-visible,.fp select:focus-visible,.fp summary:focus-visible,.fp input:focus-visible{outline:2px solid var(--_request); outline-offset:2px}
 
 .fp-tabs{display:flex; flex-wrap:wrap; gap:6px}
@@ -43,6 +43,7 @@ export const CSS = `
 /* The side panel grows a little on wide screens; the diagram takes the rest. */
 .fp-main{display:grid; grid-template-columns:minmax(0,1fr) clamp(340px, 24cqi, 460px); gap:12px; align-items:start}
 @container fp (max-width: 920px){ .fp-main{grid-template-columns:minmax(0,1fr)} }
+.fp-main.fp-solo{grid-template-columns:minmax(0,1fr)}
 
 .fp-stage{position:relative; background:var(--_bg); border:1px solid var(--_line); border-radius:12px; min-width:0; display:grid}
 .fp-canvas{overflow-x:auto; padding:6px}
