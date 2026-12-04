@@ -833,8 +833,13 @@ const archView = el => {
   };
 };
 
+// The same map with the end nodes as wide as a node gets, so arriving at either edge needs more room than one standard node.
+const wideNodeIds = new Set([wideIds[0], wideIds.at(-1)]);
+const wideNodesBundle = { ...wideBundle, system: { ...wideBundle.system, nodes: wideBundle.system.nodes.map(n =>
+  wideNodeIds.has(n.id) ? { ...n, label: `${n.id} とても長い名前のサービス`, tech: 'とても長い説明の文字列がここに入ります' } : n) } };
+
 test('fit switches a wide architecture view between the whole map and following the step', async t => {
-  const { page, player } = await bundledPlayer(t, wideBundle);
+  const { page, player } = await bundledPlayer(t, wideNodesBundle);
   await page.setViewportSize({ width: 375, height: 812 });
   await player.evaluate(el => el.step(1)); // cancel autoplay
   await page.waitForTimeout(250); // let responsive spacing settle
@@ -909,6 +914,32 @@ test('fit switches a wide architecture view between the whole map and following 
   assert.ok(zoom.widths.some(w => w > zoom.from + 20 && w < to - 20), 'passes through sizes in between');
   assert.deepEqual(zoom.hidden, [], 'the current step stays in view while zooming');
   assert.equal((await player.evaluate(archView)).toVisible, true, 'destination in view after zooming');
+
+  // Switching while a step is still moving keeps the moving packet in view, not the place it will arrive at.
+  const mid = await player.evaluate(async el => {
+    const root = el.shadowRoot, canvas = root.querySelector('.fp-canvas'), packet = root.querySelector('[data-r="packet"]');
+    root.querySelector('[data-f="all"]').click();
+    el.step(1);
+    await new Promise(r => setTimeout(r, 600));
+    el.step(14); // n0 → n13, across the whole map
+    await new Promise(r => setTimeout(r, 150));
+    root.querySelector('[data-f="follow"]').click();
+    const out = [], deadline = performance.now() + 3000;
+    let frames = 0;
+    while (true) {
+      await new Promise(requestAnimationFrame);
+      if (packet.getAttribute('visibility') === 'hidden') break;
+      frames++;
+      const c = canvas.getBoundingClientRect(), p = packet.getBoundingClientRect(), x = p.left + p.width / 2;
+      if (x < c.left || x > c.left + canvas.clientWidth) out.push(Math.round(x - c.left));
+      if (performance.now() > deadline) throw new Error('Arrow did not arrive');
+    }
+    return { out, frames };
+  });
+  assert.ok(mid.frames > 5, 'switched while the packet was still moving');
+  assert.deepEqual(mid.out, [], 'moving packet stays in view through the switch');
+  await page.waitForTimeout(200);
+  assert.equal((await player.evaluate(archView)).toVisible, true, 'the whole wide destination is in view on arrival');
 
   // The attribute switches it from outside, and the sequence view has no switch.
   await player.evaluate(el => el.setAttribute('fit', 'all'));

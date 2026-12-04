@@ -1159,11 +1159,35 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
     if (shift) c.scrollTo({ left: c.scrollLeft + shift, behavior: 'instant' });
   }
 
+  /** Bring a whole architecture node into view (centered when asked, or when it is wider than the canvas). */
+  function followBox(B: { x: number; w: number }, center: boolean) {
+    const c = r.canvas as HTMLElement;
+    if (c.scrollWidth <= c.clientWidth) return;
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const off = m.e - c.getBoundingClientRect().left - c.clientLeft;
+    const a = B.x * m.a + off, b = (B.x + B.w) * m.a + off, gap = 16;
+    let shift = 0;
+    if (center || b - a + 2 * gap > c.clientWidth) shift = (a + b) / 2 - c.clientWidth / 2;
+    else if (a < gap) shift = a - gap;
+    else if (b > c.clientWidth - gap) shift = b - (c.clientWidth - gap);
+    if (shift) c.scrollTo({ left: c.scrollLeft + shift, behavior: 'instant' });
+  }
+
+  /** Where the moving packet (or a pulsing box) is now, so a fit change mid-step keeps that in view. */
+  let tip: { x: number; y: number } | null = null;
+  const followTip = (x: number, y: number) => { tip = { x, y }; followPoint(x, y); };
+
   function followEnd(center = false) {
-    // Scaling can move a completed step's destination even when its spacing stays unchanged.
-    // An active animation already follows its tip each frame; leave its progress and timer alone.
-    if (!flow || (animating && !center)) return;
+    if (!flow) return;
+    // While a step is moving, follow where it is now, not where it will arrive: playback follows the packet
+    // each frame, and pulling the canvas to the destination would push the packet out of view. Resizes leave
+    // it to playback; a fit change (center) centers the packet.
+    if (animating) { if (center && tip) followPoint(tip.x, tip.y, true); return; }
+    // Arrived (or scaled after arriving): the whole destination node in the architecture view, which can be
+    // wider than the room left beside the arrowhead; the arrowhead's end in the sequence view.
     const s = flow.steps[idx];
+    if (!seq) { const B = L.box(s.to); followBox({ x: B.x, w: B.w }, center); return; }
     if (s.from === s.to || !trail.getAttribute('d')) {
       const B = stepBox(idx);
       followPoint(B.x + B.w / 2, B.y + B.h / 2, center);
@@ -1201,7 +1225,7 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
       const B = stepBox(i);
       place(B.x + B.w / 2, B.y - 2);
       frame = t => {
-        followPoint(B.x + B.w / 2, B.y + B.h / 2);
+        followTip(B.x + B.w / 2, B.y + B.h / 2);
         const ph = (t * 2) % 1, k = t >= 1 ? 0 : ph * 14;
         pulse.setAttribute('x', String(B.x - k)); pulse.setAttribute('y', String(B.y - k));
         pulse.setAttribute('width', String(B.w + 2 * k)); pulse.setAttribute('height', String(B.h + 2 * k));
@@ -1225,13 +1249,14 @@ export function mount(root: ShadowRoot | HTMLElement, bundle: Bundle, opts: Moun
         const p = trail.getPointAtLength(len * t);
         packet.setAttribute('transform', `translate(${p.x},${p.y})`);
         packet.setAttribute('visibility', t >= 1 ? 'hidden' : 'visible');
-        followPoint(p.x, p.y);
+        followTip(p.x, p.y);
         if (t >= 1) trail.setAttribute('marker-end', `url(#${uid}-arrow)`);
       };
     }
 
     const arrive = () => {
       animating = false;
+      followEnd();
       if (pinned) openInsp();
       if (!playing || my !== run) return;
       timer = window.setTimeout(() => {
