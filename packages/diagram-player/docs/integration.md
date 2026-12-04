@@ -66,6 +66,8 @@ import { mount, fromBundle } from '@kodansha/diagram-player';
 import type { FlowSpec, SystemSpec } from '@kodansha/diagram-player';
 ```
 
+DOM を使わない `@kodansha/diagram-player/node` にも型がある。こちらは `migrate`・`validateSystem`・`validateFlow` などの検証用の関数と図の JSON の型だけを出し、`mount`・`fromBundle`・`loadFlows` やカスタム要素は含まない。
+
 ## CSS 変数
 
 以下は `<flow-player>` の表示設定。フォントはページから継承する。
