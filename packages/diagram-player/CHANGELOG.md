@@ -1,5 +1,15 @@
 # @kodansha/diagram-player
 
+## 0.8.0
+
+### Minor Changes
+
+- 3e15772: 型定義（`.d.ts`）を同梱する。`strict` な TypeScript で import しても TS7016 が出なくなる。
+  
+  - `@kodansha/diagram-player`（ブラウザ向け）：JS API（`mount`・`fromBundle`・`loadFlows`・`validate*`・`migrate` など）、カスタム要素のクラス、図の JSON の型（`SystemSpec`・`FlowSpec`・`DecisionSpec`・`StatesSpec`・`GlossarySpec` など）。`flow-player`・`decision-player`・`states-player` は `HTMLElementTagNameMap` に登録され、`document.createElement('flow-player')` などが各要素の型になる
+  - `@kodansha/diagram-player/node`（DOM を使わない Node 向け）：`migrate`・`SpecVersionError`・`validateBundle`・`validateFlow`・`validateGlossary`・`validateSystem`・`validateTermRefs`・`BUILTIN_ICON_NAMES`・`G`・`Layout` と図の JSON の型。描画（`mount` など）や読み込み（`fromBundle`・`loadFlows`）、カスタム要素は含まない（`validateDecision`・`validateStates` もブラウザ向けのエントリーだけにある）
+- 4ee837a: `<flow-player>` に `hide` 属性を足す。`hide="steps gloss legend"` のように、サイドパネルのカード（`now`・`steps`・`gloss`）と凡例（`legend`）を空白区切りで指定して隠せる。カードをすべて隠すと図が幅いっぱいに広がる。JavaScript API では `mount` の `hide` オプションと `Controller.setHide()` で同じ指定ができる
+
 ## 0.7.0
 
 ### Patch Changes

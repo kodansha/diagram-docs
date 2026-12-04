@@ -1,5 +1,13 @@
 # @kodansha/diagram-docs
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [3e15772]
+- Updated dependencies [4ee837a]
+  - @kodansha/diagram-player@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
