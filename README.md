@@ -1,4 +1,4 @@
-# diagram-docs
+<h1><img src="packages/diagram-docs/docs/brand/logo.svg" alt="diagram-docs" width="280"></h1>
 
 [![npm: @kodansha/diagram-docs](https://img.shields.io/npm/v/@kodansha/diagram-docs?label=%40kodansha%2Fdiagram-docs)](https://www.npmjs.com/package/@kodansha/diagram-docs) [![npm: @kodansha/diagram-player](https://img.shields.io/npm/v/@kodansha/diagram-player?label=%40kodansha%2Fdiagram-player)](https://www.npmjs.com/package/@kodansha/diagram-player) [![CI](https://github.com/kodansha/diagram-docs/actions/workflows/ci.yml/badge.svg)](https://github.com/kodansha/diagram-docs/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -57,8 +57,8 @@ Markdown に図のブロックを置き、用語集・メニュー・注記を�
 
 | パッケージ | 中身 |
 |---|---|
-| [@kodansha/diagram-player](packages/diagram-player/README.md) | 図の Web Component、JSON の schema、`diagram-player validate` |
-| [@kodansha/diagram-docs](packages/diagram-docs/README.md) | 資料サイトを作る CLI（`build` / `dev`）とコーディングエージェント向けの skill |
+| <img src="packages/diagram-player/docs/brand/mark.svg" width="22" height="22" alt="">&nbsp;[@kodansha/diagram-player](packages/diagram-player/README.md) | 図の Web Component、JSON の schema、`diagram-player validate` |
+| <img src="packages/diagram-docs/docs/brand/mark.svg" width="22" height="22" alt="">&nbsp;[@kodansha/diagram-docs](packages/diagram-docs/README.md) | 資料サイトを作る CLI（`build` / `dev`）とコーディングエージェント向けの skill |
 
 どちらも npm に出している。資料サイトを作るなら両方を入れる。使い方は [diagram-docs の README](packages/diagram-docs/README.md#使い方) にある。
 

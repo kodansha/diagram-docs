@@ -28,6 +28,18 @@ test('links: pages use directory URLs, the flows folder becomes the flows page, 
   assert.equal(rewriteHref('https://example.com/a.md', ctx), 'https://example.com/a.md');
 });
 
+test('images copied with flows use the output path from nested pages', () => {
+  const { html } = renderPage('![](../flows/icons/mark.svg) ![](diagram.svg) ![](https://example.com/mark.svg)', {
+    ...ctx,
+    from: 'docs/dev/guide/features.md',
+    root: '../../',
+    assetPaths: new Map([['docs/dev/flows/icons/mark.svg', 'flows/icons/mark.svg']]),
+  });
+  assert.match(html, /src="\.\.\/\.\.\/flows\/icons\/mark\.svg" alt=""/);
+  assert.match(html, /src="diagram\.svg"/);
+  assert.match(html, /src="https:\/\/example\.com\/mark\.svg"/);
+});
+
 test('flow blocks become a player; unknown ids fail the build', () => {
   const { html } = renderPage('# T\n\n```flow\nreservation seat-race\n```\n', ctx);
   assert.match(html, /<flow-player src="flows\/reservation\.json flows\/seat-race\.json" theme="auto" glossary-href="glossary\/#term-">/);

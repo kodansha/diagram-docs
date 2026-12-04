@@ -13,6 +13,7 @@ export default {
     { name: 'はじめに' },
     { name: 'デモ', groups: ['構成', '機能ごとの流れ', '仕組み', '参照'] },
   ],
+  logo: 'packages/diagram-docs/docs/brand/mark.svg',
   brandColors: '#1748bf',
   flowsPage: {
     // 「すべての流れを再生」も、機能ごとの流れの見出しに入れる

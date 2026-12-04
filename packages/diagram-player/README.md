@@ -1,4 +1,4 @@
-# diagram-player
+<h1><img src="docs/brand/logo.svg" alt="diagram-player" width="236"></h1>
 
 [![npm](https://img.shields.io/npm/v/@kodansha/diagram-player)](https://www.npmjs.com/package/@kodansha/diagram-player)
 
