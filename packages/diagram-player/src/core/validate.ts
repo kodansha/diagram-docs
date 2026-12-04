@@ -1,5 +1,5 @@
 import builtinIcons from '../icons/builtin.json';
-import { STEP_TYPES, type Bundle, type DecisionSpec, type FlowSpec, type StatesSpec, type GlossarySpec, type GroupSpec, type Issue, type SystemSpec } from './types';
+import { STEP_TYPES, type Bundle, type DecisionSpec, type FlowSpec, type StatesSpec, type GlossarySpec, type GroupSpec, type Issue, type SystemSpec } from './types.js';
 
 /**
  * Checks that JSON Schema cannot express: references between nodes, layers, flows and icons.

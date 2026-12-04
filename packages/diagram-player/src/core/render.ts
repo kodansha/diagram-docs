@@ -1,8 +1,8 @@
 import builtinIcons from '../icons/builtin.json';
-import { fitText, G, Layout, NAME_W, nodeTextX, TECH_W, widthOf } from './geometry';
-import { esc, formatData, tabLabel } from './highlight';
-import { CSS } from './styles';
-import { VIA_LABELS, type Bundle, type FlowSpec, type IconDef, type Issue, type StepSpec, type TermSpec } from './types';
+import { fitText, G, Layout, NAME_W, nodeTextX, TECH_W, widthOf } from './geometry.js';
+import { esc, formatData, tabLabel } from './highlight.js';
+import { CSS } from './styles.js';
+import { VIA_LABELS, type Bundle, type FlowSpec, type IconDef, type Issue, type StepSpec, type TermSpec } from './types.js';
 
 export type Theme = 'auto' | 'light' | 'dark';
 

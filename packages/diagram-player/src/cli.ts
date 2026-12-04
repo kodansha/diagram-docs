@@ -6,9 +6,9 @@ import statesSchema from '../schema/states.schema.json';
 import flowSchema from '../schema/flow.schema.json';
 import glossarySchema from '../schema/glossary.schema.json';
 import systemSchema from '../schema/system.schema.json';
-import { migrate } from './core/migrate';
-import type { DecisionSpec, FlowSpec, GlossarySpec, Issue, StatesSpec, SystemSpec } from './core/types';
-import { validateDecision, validateFlow, validateStates, validateGlossary, validateSystem, validateTermRefs } from './core/validate';
+import { migrate } from './core/migrate.js';
+import type { DecisionSpec, FlowSpec, GlossarySpec, Issue, StatesSpec, SystemSpec } from './core/types.js';
+import { validateDecision, validateFlow, validateStates, validateGlossary, validateSystem, validateTermRefs } from './core/validate.js';
 
 const HELP = `diagram-player <command>
 

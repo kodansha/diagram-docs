@@ -1,6 +1,6 @@
-import { fromBundle, loadFlows, type LoadResult } from './core/load';
-import { mount, renderIssues, renderLoading, type Controller, type Theme } from './core/render';
-import type { Bundle } from './core/types';
+import { fromBundle, loadFlows, type LoadResult } from './core/load.js';
+import { mount, renderIssues, renderLoading, type Controller, type Theme } from './core/render.js';
+import type { Bundle } from './core/types.js';
 
 /**
  * <flow-player src="flows/login.json flows/checkout.json" flow="checkout" theme="auto" hash-nav>

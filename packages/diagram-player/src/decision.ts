@@ -1,7 +1,7 @@
-import type { DecisionCase, DecisionInput, DecisionRule, DecisionSpec, TermSpec } from './core/types';
-import { fetchJSON } from './core/fetch-json';
-import { esc, rich } from './core/text';
-import { validateDecision } from './core/validate';
+import type { DecisionCase, DecisionInput, DecisionRule, DecisionSpec, TermSpec } from './core/types.js';
+import { fetchJSON } from './core/fetch-json.js';
+import { esc, rich } from './core/text.js';
+import { validateDecision } from './core/validate.js';
 
 /**
  * <decision-player src="flows/viewer-request.json" theme="auto" glossary-href="glossary.html#term-">
@@ -345,4 +345,8 @@ export class DecisionPlayerElement extends Base {
 
 if (globalThis.customElements && !customElements.get('decision-player')) {
   customElements.define('decision-player', DecisionPlayerElement);
+}
+
+declare global {
+  interface HTMLElementTagNameMap { 'decision-player': DecisionPlayerElement }
 }
