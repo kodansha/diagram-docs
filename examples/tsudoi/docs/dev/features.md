@@ -22,7 +22,7 @@ diagram-docs は 2 つのパッケージでできています。このサイト�
 | 構成図の上で、処理を一歩ずつ再生する。矢印から HTTP・SQL を開く | 流れの JSON と ` ```flow ` | [トップ](README.md)、[最後の1席](reservation.md) |
 | 同じ流れをシーケンス図で見る | ` ```flow sequence ` | [ログイン](login.md)、[AWS 構成の詳細](aws-architecture.md#応答が途中で途切れたら) |
 | 「上から順に見て、最初に当てはまったもので決まる」判定を比べる | `kind: "decision"` の JSON と ` ```decision ` | [受付の判定](admission.md) |
-| 状態の移り変わりを、筋書きで再生する | `kind: "states"` の JSON と ` ```states ` | [キャンセル待ち](waitlist.md#同じ案内から違う結末へ) |
+| 状態の移り変わりを、シナリオで再生する | `kind: "states"` の JSON と ` ```states ` | [キャンセル待ち](waitlist.md#同じ案内から違う結末へ) |
 | 図のノードから用語の解説を開く | `glossary.json` | 図のノードを押す。一覧は用語集のページ |
 | 関係するページをまとめ、メニューで開け閉めする | フォルダに `README.md` と下のページを置く | メニューの「全体の構成」の横のボタン（下に[申込APIの中](architecture/transaction.md)） |
 | メニューの見出しを開け閉めし、見出しの下に見出しを入れる | 設定の `groups` に `{ name, open, groups }` を書く | メニューの「はじめに」と「デモ」 |
