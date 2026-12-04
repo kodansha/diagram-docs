@@ -46,6 +46,6 @@ jobs:
           version-script: pnpm version-packages
           publish-script: pnpm release
           # org の tag ruleset でタグの作成が禁じられているため、GITHUB_TOKEN ではタグも Release も作れない。
-          # CI では npm への publish だけを行い、タグと GitHub Release は権限のある人が手で作る
+          # CI では npm への publish だけを行い、タグは権限のある人が手で付ける。GitHub Release は作らない（変更点は CHANGELOG.md に残る）
           push-git-tags: false
           create-github-releases: false
