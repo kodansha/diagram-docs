@@ -1,1 +1,0 @@
-packages/diagram-docs の仕組みを図にして。
