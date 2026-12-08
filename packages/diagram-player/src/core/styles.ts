@@ -22,7 +22,8 @@ const DARK = `
 export const CSS = `
 :host{display:block; outline:none}
 :host(:focus-visible:not([data-pointer])) .fp{box-shadow:0 0 0 2px var(--_request)}
-.fp{scroll-margin-top:8px; ${LIGHT}
+/* --fp-scroll-top: room left above the player when a tab brings it to the top of the window (scrollIntoView). */
+.fp{scroll-margin-top:var(--fp-scroll-top, 8px); ${LIGHT}
   --_font: var(--fp-font, inherit);
   --_mono: var(--fp-mono, ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace);
   container: fp / inline-size;

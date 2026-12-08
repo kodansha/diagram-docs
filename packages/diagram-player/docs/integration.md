@@ -95,12 +95,32 @@ DOM を使わない `@kodansha/diagram-player/node` にも型がある。こち�
 | `--fp-font` / `--fp-mono` | 通常のフォント / 等幅フォント |
 | `--fp-max-height` | 図の最大高さ。既定は `calc(100vh - 160px)` |
 | `--fp-drawer-top` | 用語解説パネルの画面上端からの距離。既定は `16px` |
+| `--fp-scroll-top` | タブを押して流れを切り替えたとき、図の上に空ける余白。図の上端を画面の上端からこの距離に合わせてスクロールする。既定は `8px` |
 
-色の `<name>`：`bg lane line fg muted request response async internal error shadow`。色を省略すると組み込みの値を使う。固定ヘッダーがあるページでは、`--fp-max-height` と `--fp-drawer-top` を調整して重なりを避ける。
+色の `<name>`：`bg lane line fg muted request response async internal error shadow`。色を省略すると組み込みの値を使う。固定ヘッダーがあるページでは、`--fp-max-height`・`--fp-drawer-top`・`--fp-scroll-top` を調整して重なりを避ける。
 
 ```css
 flow-player {
   --fp-request: #0B6BCB;
   --fp-font: "Noto Sans JP", sans-serif;
+}
+```
+
+画面幅でヘッダーの高さが変わるページでは、メディアクエリで値を切り替える。値はタブを押したときに読むので、画面幅が変わったあとも次のタブ操作から新しい値で止まる。
+
+```css
+/* PC のヘッダーは 96px、スマホは 88px */
+flow-player { --fp-scroll-top: 96px; --fp-drawer-top: 112px; }
+@media (max-width: 767px) {
+  flow-player { --fp-scroll-top: 88px; --fp-drawer-top: 104px; }
+}
+```
+
+ヘッダーの高さをページ側で変数にしているなら、それを参照すると切り替えを 1 か所にまとめられる。
+
+```css
+flow-player {
+  --fp-scroll-top: var(--header-h);
+  --fp-drawer-top: calc(var(--header-h) + 16px);
 }
 ```
