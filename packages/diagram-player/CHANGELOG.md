@@ -1,5 +1,11 @@
 # @kodansha/diagram-player
 
+## 0.10.0
+
+### Minor Changes
+
+- d09c136: flow-player に CSS 変数 `--fp-scroll-top` を足す。タブを押して流れを切り替えたときのスクロールで、図の上に空ける余白を指定できる。固定ヘッダーがあるページでは、ヘッダーの高さに合わせると図の上端がヘッダーに隠れない。指定しなければこれまでどおり `8px`。
+
 ## 0.9.0
 
 ### Minor Changes
