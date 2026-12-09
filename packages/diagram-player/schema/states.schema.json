@@ -38,8 +38,8 @@
     "code": { "type": "string", "description": "状態を進めるコードのパス（リポジトリのルートから）。" },
     "glossary": { "type": "string", "description": "用語集へのパス。このファイルからの相対パス。" },
     "fields": {
-      "type": "object", "additionalProperties": false,
-      "description": "説明欄に出す行と順番。書いた種類（transition / state）は、書いた行だけを書いた順に出す。書かなければ標準の行を出す。",
+      "type": "object",
+      "description": "説明欄に出す行と順番。書いた種類（transition / state）は、書いた行だけを書いた順に出す。書かなければ標準の行を出す。知らないキーは validate が警告する。",
       "properties": {
         "transition": { "$ref": "#/$defs/fieldDefs", "description": "遷移の欄。標準の行: by（担当）・when（いつ）・does（処理内容）・notify（通知、無いときは「なし」）・log（操作ログ、無いときは「記録しない」）。" },
         "state": { "$ref": "#/$defs/fieldDefs", "description": "状態の欄。標準の行: screen（画面）・job（labels.job、既定はシステム）・person（人）。" }

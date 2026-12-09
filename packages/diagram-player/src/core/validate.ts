@@ -310,6 +310,14 @@ export function validateStates(spec: StatesSpec, termIds: Set<string> | null, fi
 }
 
 type Report = (path: string, message: string) => void;
+
+/** Whether a row would show something for this item: the same test the player uses (empty text and empty lists show nothing). */
+function hasFieldValue(item: unknown, key: string, standard: boolean): boolean {
+  if (!isObj(item)) return false;
+  const v = standard ? item[key] : isObj(item.fields) ? item.fields[key] : undefined;
+  if (key === 'by' && standard) return v === 'job' || v === 'person';
+  return isStr(v) || (Array.isArray(v) && v.some(isStr));
+}
 const FIELD_KEY = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 /** fields: well-formed rows, free values that some row shows, rows that some item fills. */
@@ -338,8 +346,11 @@ function checkStateFields(spec: StatesSpec, err: Report, warn: Report) {
         if (!stdKeys.has(f.key) && !FIELD_KEY.test(f.key)) err(`${p}.key`, 'key は英字で始め、英数字・-・_ で書いてください');
         if (f.label !== undefined && !isStr(f.label)) err(`${p}.label`, 'label は空でない文字列にしてください');
         if (f.empty !== undefined && !isStr(f.empty)) err(`${p}.empty`, 'empty は空でない文字列にしてください');
-        if (!stdKeys.has(f.key) && !items.some(it => isObj(it) && isObj(it.fields) && Object.hasOwn(it.fields, f.key as string)) && f.empty === undefined) {
-          warn(`${p}.key`, `"${f.key}" はどの ${at} の fields にも書かれていないため、表示されません`);
+        const key = f.key;
+        if (f.empty === undefined && Array.isArray(items) && !items.some(it => hasFieldValue(it, key, stdKeys.has(key)))) {
+          warn(`${p}.key`, stdKeys.has(key)
+            ? `どの ${at} にも "${key}" の値が無いため、この行は表示されません（empty を書くと、値が無いときの言葉を出せます）`
+            : `どの ${at} の fields にも "${key}" の値が無いため、この行は表示されません（empty を書くと、値が無いときの言葉を出せます）`);
         }
       });
     }

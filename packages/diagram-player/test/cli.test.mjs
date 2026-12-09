@@ -182,3 +182,22 @@ test('states fields: values no row shows, and rows no item fills, are warnings',
   assert.ok(warnings.includes('states[0].fields.memo'), warnings.join(', '));
   assert.ok(warnings.includes('fields.transition[3].key'), warnings.join(', '));
 });
+
+test('states fields: an unknown key under fields is a warning, also in the CLI (not a schema error)', () => {
+  const { code, out } = cliStates({ ...statesFixture, fields: { ...statesFixture.fields, transiton: [] } });
+  assert.equal(code, 0, messages(out).join('\n'));
+  assert.ok(out.issues.some(i => i.level === 'warning' && i.path === 'fields.transiton'), messages(out).join('\n'));
+});
+
+test('states fields: a row that shows nothing anywhere is a warning, standard rows and empty lists included', () => {
+  const doc = structuredClone(statesFixture);
+  doc.transitions[0].fields.approver = [];
+  doc.fields.transition.push({ key: 'when' }, { key: 'log', empty: '記録しない' });
+  const { code, out } = cliStates(doc);
+  assert.equal(code, 0, messages(out).join('\n'));
+  const warnings = out.issues.filter(i => i.level === 'warning').map(i => i.path);
+  assert.ok(warnings.includes('fields.transition[1].key'), warnings.join(', '));
+  assert.ok(warnings.includes('fields.transition[3].key'), warnings.join(', '));
+  assert.ok(!warnings.includes('fields.transition[4].key'), 'a row with empty always shows');
+  assert.ok(!warnings.includes('fields.transition[0].key'), 'by has a value');
+});
