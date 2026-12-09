@@ -47,9 +47,9 @@ Markdown に図のブロックを置き、用語集・メニュー・注記を�
 | パッケージ | 中身 |
 |---|---|
 | <img src="packages/diagram-player/docs/brand/mark.svg" width="22" height="22" alt="">&nbsp;[@kodansha/diagram-player](packages/diagram-player/README.md) | 図の Web Component、JSON の schema、`diagram-player validate` |
-| <img src="packages/diagram-docs/docs/brand/mark.svg" width="22" height="22" alt="">&nbsp;[@kodansha/diagram-docs](packages/diagram-docs/README.md) | 資料サイトを作る CLI（`build` / `dev`）とコーディングエージェント向けの skill |
+| <img src="packages/diagram-docs/docs/brand/mark.svg" width="22" height="22" alt="">&nbsp;[@kodansha/diagram-docs](packages/diagram-docs/README.md) | 資料サイトを作る CLI（`build` / `dev` / `validate`）とコーディングエージェント向けの skill |
 
-どちらも npm に出している。資料サイトを作るなら両方を入れる。使い方は [diagram-docs の README](packages/diagram-docs/README.md#使い方) にある。
+どちらも npm に出している。資料サイトを作るなら diagram-docs だけを入れる（diagram-player は依存として入り、図の検証も `diagram-docs validate` でできる）。使い方は [diagram-docs の README](packages/diagram-docs/README.md#使い方) にある。
 
 ```bash
 pnpm add -D @kodansha/diagram-docs

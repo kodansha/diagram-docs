@@ -51,4 +51,10 @@ test('validate takes paths instead of the config, and says what to do when the c
   const given = run(dir, 'docs/flows');
   assert.equal(given.status, 0, given.stderr || given.stdout);
   assert.match(given.stdout, /2 ファイルを検証: エラー 0 件/);
+
+  // Paths alone are enough: the config is not looked for, so validate works before one is written.
+  rmSync(join(dir, 'diagram-docs.config.mjs'));
+  const noConfig = run(dir, 'docs/flows');
+  assert.equal(noConfig.status, 0, noConfig.stderr || noConfig.stdout);
+  assert.match(noConfig.stdout, /2 ファイルを検証: エラー 0 件/);
 });
