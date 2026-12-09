@@ -1,5 +1,5 @@
 import builtinIcons from '../icons/builtin.json';
-import { STEP_TYPES, type Bundle, type DecisionSpec, type FlowSpec, type StatesSpec, type GlossarySpec, type GroupSpec, type Issue, type SystemSpec } from './types.js';
+import { STATES_LABELS, STATES_STATE_FIELDS, STATES_TRANSITION_FIELDS, STEP_TYPES, type Bundle, type DecisionSpec, type FlowSpec, type StatesSpec, type GlossarySpec, type GroupSpec, type Issue, type SystemSpec } from './types.js';
 
 /**
  * Checks that JSON Schema cannot express: references between nodes, layers, flows and icons.
@@ -265,6 +265,7 @@ export function validateDecision(spec: DecisionSpec, termIds: Set<string> | null
 export function validateStates(spec: StatesSpec, termIds: Set<string> | null, file = 'states.json'): Issue[] {
   const issues: Issue[] = [];
   const err = (path: string, message: string) => issues.push({ level: 'error', file, path, message });
+  const warn = (path: string, message: string) => issues.push({ level: 'warning', file, path, message });
   if (!Array.isArray(spec.states) || !Array.isArray(spec.transitions) || !Array.isArray(spec.scenarios)) {
     err('', 'states・transitions・scenarios は配列で書いてください');
     return issues;
@@ -297,5 +298,72 @@ export function validateStates(spec: StatesSpec, termIds: Set<string> | null, fi
       at = t.to;
     });
   });
+  if (spec.labels !== undefined) {
+    if (!isObj(spec.labels)) err('labels', 'labels は「キー: 表示する言葉」のオブジェクトで書いてください');
+    else for (const [k, v] of Object.entries(spec.labels)) {
+      if (!Object.hasOwn(STATES_LABELS, k)) warn(`labels.${k}`, `"${k}" は使われないキーです。無視します（使えるキー: ${Object.keys(STATES_LABELS).join(', ')}）`);
+      else if (!isStr(v)) err(`labels.${k}`, 'labels の値は空でない文字列にしてください');
+    }
+  }
+  checkStateFields(spec, err, warn);
   return issues;
+}
+
+type Report = (path: string, message: string) => void;
+
+/** Whether a row would show something for this item: the same test the player uses (empty text and empty lists show nothing). */
+function hasFieldValue(item: unknown, key: string, standard: boolean): boolean {
+  if (!isObj(item)) return false;
+  const v = standard ? item[key] : isObj(item.fields) ? item.fields[key] : undefined;
+  if (key === 'by' && standard) return v === 'job' || v === 'person';
+  return isStr(v) || (Array.isArray(v) && v.some(isStr));
+}
+const FIELD_KEY = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/** fields: well-formed rows, free values that some row shows, rows that some item fills. */
+function checkStateFields(spec: StatesSpec, err: Report, warn: Report) {
+  const kinds = [
+    { kind: 'transition', std: STATES_TRANSITION_FIELDS, items: spec.transitions as { fields?: unknown }[], at: 'transitions' },
+    { kind: 'state', std: STATES_STATE_FIELDS, items: spec.states as { fields?: unknown }[], at: 'states' },
+  ] as const;
+  if (spec.fields !== undefined && !isObj(spec.fields)) { err('fields', 'fields は { "transition": [...], "state": [...] } の形で書いてください'); return; }
+  for (const k of Object.keys(spec.fields ?? {})) {
+    if (k !== 'transition' && k !== 'state') warn(`fields.${k}`, `"${k}" は使われないキーです。無視します（使えるキー: transition, state）`);
+  }
+  for (const { kind, std, items, at } of kinds) {
+    const stdKeys = new Set(std.map(f => f.key));
+    const given = (spec.fields as Record<string, unknown> | undefined)?.[kind];
+    let shown: Set<string>;
+    if (given === undefined) shown = stdKeys;
+    else if (!Array.isArray(given)) { err(`fields.${kind}`, `fields.${kind} は配列で書いてください`); continue; }
+    else {
+      shown = new Set();
+      given.forEach((f, i) => {
+        const p = `fields.${kind}[${i}]`;
+        if (!isObj(f) || !isStr(f.key)) return err(`${p}.key`, 'key は必須です');
+        if (shown.has(f.key)) err(`${p}.key`, `"${f.key}" が重複しています`);
+        shown.add(f.key);
+        if (!stdKeys.has(f.key) && !FIELD_KEY.test(f.key)) err(`${p}.key`, 'key は英字で始め、英数字・-・_ で書いてください');
+        if (f.label !== undefined && !isStr(f.label)) err(`${p}.label`, 'label は空でない文字列にしてください');
+        if (f.empty !== undefined && !isStr(f.empty)) err(`${p}.empty`, 'empty は空でない文字列にしてください');
+        const key = f.key;
+        if (f.empty === undefined && Array.isArray(items) && !items.some(it => hasFieldValue(it, key, stdKeys.has(key)))) {
+          warn(`${p}.key`, stdKeys.has(key)
+            ? `どの ${at} にも "${key}" の値が無いため、この行は表示されません（empty を書くと、値が無いときの言葉を出せます）`
+            : `どの ${at} の fields にも "${key}" の値が無いため、この行は表示されません（empty を書くと、値が無いときの言葉を出せます）`);
+        }
+      });
+    }
+    if (!Array.isArray(items)) continue;
+    items.forEach((it, i) => {
+      if (!isObj(it) || it.fields === undefined) return;
+      const p = `${at}[${i}].fields`;
+      if (!isObj(it.fields)) return err(p, 'fields は「キー: 文字列（または文字列の配列）」のオブジェクトで書いてください');
+      for (const [k, v] of Object.entries(it.fields)) {
+        if (stdKeys.has(k)) { err(`${p}.${k}`, `"${k}" は標準の項目です。fields の外に書いてください`); continue; }
+        if (!(isStr(v) || (Array.isArray(v) && v.every(isStr)))) err(`${p}.${k}`, '値は空でない文字列か、その配列にしてください');
+        if (!shown.has(k)) warn(`${p}.${k}`, `"${k}" は fields.${kind} に無いため、表示されません`);
+      }
+    });
+  }
 }

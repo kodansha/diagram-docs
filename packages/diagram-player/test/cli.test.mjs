@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { migrate, validateBundle } from '../dist/node.js';
 
@@ -145,4 +147,57 @@ test('a flow whose steps key is missing is still checked, not skipped', () => {
   const { code, out } = cli('test/fixtures/missing-steps');
   assert.equal(code, 1);
   assert.ok(out.issues.some(i => i.level === 'error' && i.file.endsWith('flow.json')), JSON.stringify(out.issues));
+});
+
+const statesFixture = JSON.parse(readFileSync('test/fixtures/states-labels/states.json', 'utf8'));
+const cliStates = doc => {
+  const dir = mkdtempSync(join(tmpdir(), 'states-fields-'));
+  writeFileSync(join(dir, 'states.json'), JSON.stringify(doc));
+  return cli(dir);
+};
+
+test('states fields and labels: free rows are accepted, an unknown labels key is a warning', () => {
+  const ok = cli('test/fixtures/states-labels');
+  assert.equal(ok.code, 0, messages(ok.out).join('\n'));
+  assert.deepEqual(ok.out.issues.map(i => `${i.level}:${i.path}`), ['warning:labels.notfy']);
+});
+
+test('states fields: a standard key inside fields, or an empty heading, is an error', () => {
+  const tr = statesFixture.transitions[0];
+  const std = cliStates({ ...statesFixture, transitions: [{ ...tr, fields: { ...tr.fields, when: '毎朝' } }] });
+  assert.equal(std.code, 1);
+  assert.ok(messages(std.out).some(m => m.startsWith('error:transitions[0].fields.when:')), messages(std.out).join('\n'));
+
+  const empty = cliStates({ ...statesFixture, fields: { transition: [{ key: 'by', label: '' }] } });
+  assert.equal(empty.code, 1);
+});
+
+test('states fields: values no row shows, and rows no item fills, are warnings', () => {
+  const doc = structuredClone(statesFixture);
+  doc.states[0].fields = { memo: 'メモ' };
+  doc.fields.transition.push({ key: 'sla', label: '期限' });
+  const { code, out } = cliStates(doc);
+  assert.equal(code, 0, messages(out).join('\n'));
+  const warnings = out.issues.filter(i => i.level === 'warning').map(i => i.path);
+  assert.ok(warnings.includes('states[0].fields.memo'), warnings.join(', '));
+  assert.ok(warnings.includes('fields.transition[3].key'), warnings.join(', '));
+});
+
+test('states fields: an unknown key under fields is a warning, also in the CLI (not a schema error)', () => {
+  const { code, out } = cliStates({ ...statesFixture, fields: { ...statesFixture.fields, transiton: [] } });
+  assert.equal(code, 0, messages(out).join('\n'));
+  assert.ok(out.issues.some(i => i.level === 'warning' && i.path === 'fields.transiton'), messages(out).join('\n'));
+});
+
+test('states fields: a row that shows nothing anywhere is a warning, standard rows and empty lists included', () => {
+  const doc = structuredClone(statesFixture);
+  doc.transitions[0].fields.approver = [];
+  doc.fields.transition.push({ key: 'when' }, { key: 'log', empty: '記録しない' });
+  const { code, out } = cliStates(doc);
+  assert.equal(code, 0, messages(out).join('\n'));
+  const warnings = out.issues.filter(i => i.level === 'warning').map(i => i.path);
+  assert.ok(warnings.includes('fields.transition[1].key'), warnings.join(', '));
+  assert.ok(warnings.includes('fields.transition[3].key'), warnings.join(', '));
+  assert.ok(!warnings.includes('fields.transition[4].key'), 'a row with empty always shows');
+  assert.ok(!warnings.includes('fields.transition[0].key'), 'by has a value');
 });

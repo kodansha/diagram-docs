@@ -1,0 +1,21 @@
+{
+  "specVersion": 1,
+  "kind": "states",
+  "id": "labels",
+  "title": "説明欄の行と言葉",
+  "fields": {
+    "transition": [
+      { "key": "by" },
+      { "key": "approver", "label": "承認者" },
+      { "key": "notify", "label": "Slack 通知", "empty": "送らない" }
+    ]
+  },
+  "labels": { "job": "Batch", "notfy": "typo" },
+  "states": [
+    { "id": "a", "label": "A", "tone": "wait", "pos": { "col": 0, "row": 0 } },
+    { "id": "b", "label": "B", "tone": "ok", "pos": { "col": 1, "row": 0 } }
+  ],
+  "start": { "to": "a", "label": "はじめる" },
+  "transitions": [{ "id": "go", "from": "a", "to": "b", "label": "進む", "by": "job", "fields": { "approver": ["編集長", "部長"] } }],
+  "scenarios": [{ "id": "s", "label": "ふつう", "steps": ["go"] }]
+}

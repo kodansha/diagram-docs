@@ -1,7 +1,7 @@
 import { esc, rich } from './core/text.js';
 import { fetchJSON } from './core/fetch-json.js';
 import { textWidth } from './core/geometry.js';
-import type { StateSpec, StatesSpec, StateTransition, TermSpec } from './core/types.js';
+import { STATES_LABELS, STATES_STATE_FIELDS, STATES_TRANSITION_FIELDS, type StateFieldDef, type StateSpec, type StatesLabels, type StatesSpec, type StateTransition, type TermSpec } from './core/types.js';
 import { validateStates } from './core/validate.js';
 
 /**
@@ -285,7 +285,7 @@ export class StatesPlayerElement extends Base {
   <div class="head"><p class="title">${esc(spec.title)}</p>${spec.summary ? `<p class="sum">${rich(spec.summary)}</p>` : ''}</div>
   <div class="chips" role="group" aria-label="シナリオを選ぶ"><span class="chips-k">シナリオを選ぶ</span>${spec.scenarios.map((s, i) =>
     `<button type="button" class="chip" data-i="${i}" aria-pressed="false">${esc(s.label)}</button>`).join('')}</div>
-  <div class="stage">${this.#svg()}${spec.transitions.some(t => t.by) ? '<p class="legend"><span><i class="lg"></i>自動処理が動かす</span><span><i class="lg person"></i>人が動かす（画面・CLI）</span></p>' : ''}</div>
+  <div class="stage">${this.#svg()}${spec.transitions.some(t => t.by) ? `<p class="legend"><span><i class="lg"></i>${esc(this.#label('job'))}</span><span><i class="lg person"></i>${esc(this.#label('person'))}</span></p>` : ''}</div>
   <div class="bar"><div class="ctl"><button type="button" class="btn prev" aria-label="前のステップ">◀</button><button type="button" class="btn play">▶ 再生</button><button type="button" class="btn next" aria-label="次のステップ">▶</button></div><ol class="steps"></ol><span class="keys"><kbd>←</kbd> <kbd>→</kbd> 移動　<kbd>Space</kbd> 再生/停止</span></div>
   <div class="card" aria-live="polite"></div>
 </div>`;
@@ -380,7 +380,7 @@ export class StatesPlayerElement extends Base {
     // The card: how we got here, then the state we are in.
     const startCard = () => sc.from
       ? `<h4>「${esc(spec.states.find(x => x.id === sc.from)!.label)}」から始める</h4>`
-      : `<h4>${esc(spec.start.label)}</h4>${this.#list('やること', spec.start.does)}`;
+      : `<h4>${esc(spec.start.label)}</h4>${this.#list(this.#defs('transition').find(f => f.key === 'does')?.label ?? STATES_TRANSITION_FIELDS.find(f => f.key === 'does')!.label, spec.start.does)}`;
     this.#card((k === 0 ? startCard() : this.#transitionHtml(cur)) + this.#stateHtml(here));
     this.#updatePlay();
   }
@@ -404,32 +404,56 @@ export class StatesPlayerElement extends Base {
   }
 
   // ---- cards ----
+  #label(k: keyof StatesLabels): string {
+    const v = this.#spec?.labels?.[k];
+    return typeof v === 'string' && v ? v : STATES_LABELS[k];
+  }
   #card(html: string) { this.shadowRoot!.querySelector('.card')!.innerHTML = html; }
   #list(k: string, items?: string[]) {
     return items?.length ? `<dl><dt>${esc(k)}</dt><dd><ul>${items.map(x => `<li>${rich(x)}</li>`).join('')}</ul></dd></dl>` : '';
+  }
+  /** The rows a card shows, in order: `fields.<kind>` of the JSON, else the standard rows. */
+  #defs(kind: 'transition' | 'state'): (StateFieldDef & { label: string })[] {
+    const std = kind === 'transition' ? STATES_TRANSITION_FIELDS : STATES_STATE_FIELDS;
+    // The state's `job` heading names the same actor as `by: "job"`, so it follows labels.job.
+    const stdLabel = (k: string) => (kind === 'state' && k === 'job' ? this.#label('job') : std.find(f => f.key === k)?.label);
+    const given = this.#spec!.fields?.[kind];
+    if (!Array.isArray(given)) return std.map(f => ({ ...f, label: stdLabel(f.key)! }));
+    return given.map(f => ({ key: f.key, label: f.label || stdLabel(f.key) || f.key, empty: f.empty }));
+  }
+  #rows(defs: (StateFieldDef & { label: string })[], value: (key: string) => string) {
+    return defs.map(f => {
+      const v = value(f.key) || (f.empty ? esc(f.empty) : '');
+      return v ? `<dt>${esc(f.label)}</dt><dd>${v}</dd>` : '';
+    }).join('');
+  }
+  #free(v: string | string[] | undefined) {
+    if (Array.isArray(v)) return v.length ? `<ul>${v.map(x => `<li>${rich(x)}</li>`).join('')}</ul>` : '';
+    return typeof v === 'string' && v ? rich(v) : '';
   }
   #transitionHtml(t: StateTransition) {
     const spec = this.#spec!;
     const name = (id: string) => spec.states.find(s => s.id === id)!.label;
     const route = t.from === t.to ? `「${name(t.from)}」のまま` : `「${name(t.from)}」→「${name(t.to)}」`;
-    const by = t.by === 'person' ? '人（画面・CLI）' : t.by === 'job' ? '自動処理' : '';
-    return `<h4>${esc(t.label)}</h4><p class="route">${esc(route)}</p><dl>
-      ${by ? `<dt>動かすもの</dt><dd>${esc(by)}</dd>` : ''}
-      ${t.when ? `<dt>いつ</dt><dd>${rich(t.when)}</dd>` : ''}
-      ${t.does?.length ? `<dt>やること</dt><dd><ul>${t.does.map(x => `<li>${rich(x)}</li>`).join('')}</ul></dd>` : ''}
-      <dt>知らせ</dt><dd>${t.notify ? rich(t.notify) : '出さない'}</dd>
-      <dt>操作ログ</dt><dd>${t.log ? `<code>${esc(t.log)}</code>` : '書かない'}</dd>
-    </dl>`;
+    const value = (key: string) => {
+      switch (key) {
+        case 'by': return t.by === 'person' || t.by === 'job' ? esc(this.#label(t.by)) : '';
+        case 'when': return this.#free(t.when);
+        case 'does': return this.#free(t.does);
+        case 'notify': return this.#free(t.notify);
+        case 'log': return t.log ? `<code>${esc(t.log)}</code>` : '';
+        default: return this.#free(t.fields?.[key]);
+      }
+    };
+    return `<h4>${esc(t.label)}</h4><p class="route">${esc(route)}</p><dl>${this.#rows(this.#defs('transition'), value)}</dl>`;
   }
   #stateHtml(id: string) {
     const s = this.#spec!.states.find(x => x.id === id)!;
     const href = this.getAttribute('glossary-href');
     const terms = (s.terms ?? []).map(t => this.#terms.get(t)).filter((t): t is TermSpec => !!t);
-    return `<div class="state-box" style="--t:${TONE[s.tone]}"><p class="state-name"><i></i>いまの状態：${esc(s.label)}</p><dl>
-      ${s.screen ? `<dt>画面</dt><dd>${rich(s.screen)}</dd>` : ''}
-      ${s.job ? `<dt>自動処理</dt><dd>${rich(s.job)}</dd>` : ''}
-      ${s.person ? `<dt>人</dt><dd>${rich(s.person)}</dd>` : ''}
-    </dl>${href && terms.length ? `<p class="terms">${terms.map(t => `<a href="${esc(href + encodeURIComponent(t.id))}">${esc(t.title)}を用語集で読む</a>`).join('')}</p>` : ''}</div>`;
+    const value = (key: string) =>
+      key === 'screen' || key === 'job' || key === 'person' ? this.#free(s[key]) : this.#free(s.fields?.[key]);
+    return `<div class="state-box" style="--t:${TONE[s.tone]}"><p class="state-name"><i></i>${esc(this.#label('current'))}：${esc(s.label)}</p><dl>${this.#rows(this.#defs('state'), value)}</dl>${href && terms.length ? `<p class="terms">${terms.map(t => `<a href="${esc(href + encodeURIComponent(t.id))}">${esc(t.title)}を用語集で読む</a>`).join('')}</p>` : ''}</div>`;
   }
   #showState(id: string) {
     const sr = this.shadowRoot!;
