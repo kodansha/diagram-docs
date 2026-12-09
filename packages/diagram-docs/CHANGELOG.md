@@ -1,5 +1,13 @@
 # @kodansha/diagram-docs
 
+## 0.11.0
+
+### Patch Changes
+
+- 19a0975: 同梱の skill に、状態の図の説明欄は `fields` で行を足し引きし、言葉は `labels` で変えられることを足した。
+- Updated dependencies [bea9239]
+  - @kodansha/diagram-player@0.11.0
+
 ## 0.10.0
 
 ### Patch Changes
