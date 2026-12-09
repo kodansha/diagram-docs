@@ -1,6 +1,6 @@
 {
   "name": "@kodansha/diagram-docs",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Markdown と diagram-player の図から静的な資料サイトを作る",
   "repository": {
     "type": "git",
