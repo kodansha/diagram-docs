@@ -1,2 +1,4 @@
 # docs:dev の出力（docs:build の出力 dist/ はルートの .gitignore で外している）
 dev-out/
+# prepack で diagram-player の docs と schema を写す先（scripts/bundle-player.mjs）
+player/

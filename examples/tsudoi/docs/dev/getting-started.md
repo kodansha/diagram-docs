@@ -17,7 +17,7 @@ diagram-docs の資料は、基本的に Claude Code や Codex などのコー�
 **1. 入れる**
 
 ```bash
-pnpm add -D @kodansha/diagram-docs @kodansha/diagram-player
+pnpm add -D @kodansha/diagram-docs
 ```
 
 **2. skill を入れる**
@@ -37,7 +37,7 @@ src/api のコードを読んで、申込を受けてから確認メールを送
 開発者向けの資料にして。構成図を 1 つと、申込の流れ、メールが失敗したときの流れを入れて。
 ```
 
-エージェントは設定ファイル・構成図と流れの JSON・Markdown を書き、`diagram-player validate` で形式と参照を確かめます。読み手、範囲（何から何まで）、欲しい図（構成図・流れ・判定・状態）を書いておくと、狙いどおりの資料になりやすくなります。
+エージェントは設定ファイル・構成図と流れの JSON・Markdown を書き、`diagram-docs validate` で形式と参照を確かめます。読み手、範囲（何から何まで）、欲しい図（構成図・流れ・判定・状態）を書いておくと、狙いどおりの資料になりやすくなります。
 
 **4. 見る・書き出す**
 

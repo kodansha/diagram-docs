@@ -1,23 +1,23 @@
 ---
 name: diagram-docs
-description: リポジトリの開発者向け資料（diagram-docs の Markdown サイトと diagram-player の図）を書く・直す・確かめるときに使う。流れ図（system.json と流れの JSON）、判定の図、状態の図、用語集、front matter、図の埋め込み、diagram-docs build / dev、diagram-player validate、静的サイトとして配信する形。コードを変えて資料や図とずれるときにも使う。
+description: リポジトリの開発者向け資料（diagram-docs の Markdown サイトと diagram-player の図）を書く・直す・確かめるときに使う。流れ図（system.json と流れの JSON）、判定の図、状態の図、用語集、front matter、図の埋め込み、diagram-docs build / dev / validate、静的サイトとして配信する形。コードを変えて資料や図とずれるときにも使う。
 ---
 
 # diagram-docs で資料と図を書く
 
-このリポジトリには `@kodansha/diagram-docs`（資料サイトを作る CLI）と `@kodansha/diagram-player`（JSON から描く図）が入っている。
+このリポジトリには `@kodansha/diagram-docs`（資料サイトを作る CLI）が入っている。図は、その依存の `@kodansha/diagram-player`（JSON から描く図）で描く。
 Markdown は GitHub でもそのまま読め、サイトでは図が動く。出力は静的ホスティングで配信できる。
 
 ## 最初に読むもの
 
-`@kodansha/diagram-player` は、`@kodansha/diagram-docs` と並べて `package.json` の devDependencies に直接書いてあることが前提（pnpm では、直接の依存でないと下の `node_modules/@kodansha/diagram-player` も `diagram-player` コマンドも見えない）。無ければ、同じ版で足すよう人に伝える。
+diagram-player の資料と JSON の決まりは、diagram-docs の中の `player/` に、diagram-docs が使う版のものが入っている（pnpm では `node_modules/@kodansha/diagram-player` が無いことがあるので、そちらは見ない）。図の検証も `diagram-docs validate` で行い、`diagram-player` を別に入れる必要はない。
 
 - 設定：リポジトリの一番上の `diagram-docs.config.mjs`（`sourceDir` が Markdown、`flowsDir` が図の JSON、`outDir` が出力先）
 - ページ・ブロック・リンク・注記を書くとき：`node_modules/@kodansha/diagram-docs/docs/writing.md`
 - サイトの設定を変えるとき：`node_modules/@kodansha/diagram-docs/docs/configuration.md`
-- 図の JSON を書くとき：`node_modules/@kodansha/diagram-player/docs/spec.md`
-- プレーヤーの組み込みや表示を調整するとき：`node_modules/@kodansha/diagram-player/docs/integration.md`
-- JSON の決まり：`node_modules/@kodansha/diagram-player/schema/*.schema.json`。各ファイルの `"$schema"` にこれを書く
+- 図の JSON を書くとき：`node_modules/@kodansha/diagram-docs/player/docs/spec.md`
+- プレーヤーの組み込みや表示を調整するとき：`node_modules/@kodansha/diagram-docs/player/docs/integration.md`
+- JSON の決まり：`node_modules/@kodansha/diagram-docs/player/schema/*.schema.json`。各ファイルの `"$schema"` に、その JSON からの相対パスでこれを書く
 - 既にある資料と図。書き方・言葉づかい・図の粒度は、まず既存に合わせる
 
 ## 進め方
@@ -85,7 +85,7 @@ Markdown は GitHub でもそのまま読め、サイトでは図が動く。出
 ## 仕上げの確認
 
 ```bash
-npx diagram-player validate <flowsDir>   # 図の JSON（エラーは 1 で終わる。--json もある）
+npx diagram-docs validate                # 設定の flowsDir の図の JSON（エラーは 1 で終わる。--json もある）
 npx diagram-docs build                   # サイトを書き出し、リンク切れ・知らない id・出力の制約を確かめる
 npx diagram-docs dev                     # http://localhost:4400/ で開いて目で見る
 ```

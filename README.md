@@ -40,7 +40,7 @@ Markdown に図のブロックを置き、用語集・メニュー・注記を�
 
 <img src="docs/readme/docs-site.png" alt="架空のイベント申込サービス「つどい」の資料。左にメニュー、中央にすべての流れを再生する図、右にいまのステップの説明" width="720">
 
-図は JSON で管理し、変更を差分でレビューできる。`diagram-player validate` は JSON の形式やノード・用語などの参照の整合性を検証する。実際のコードと図の内容が一致するかは、利用側のテストやレビューで確かめる。
+図は JSON で管理し、変更を差分でレビューできる。`diagram-docs validate` は JSON の形式やノード・用語などの参照の整合性を検証する。実際のコードと図の内容が一致するかは、利用側のテストやレビューで確かめる。
 
 ## 使い始める
 
@@ -52,7 +52,7 @@ Markdown に図のブロックを置き、用語集・メニュー・注記を�
 どちらも npm に出している。資料サイトを作るなら両方を入れる。使い方は [diagram-docs の README](packages/diagram-docs/README.md#使い方) にある。
 
 ```bash
-pnpm add -D @kodansha/diagram-docs @kodansha/diagram-player
+pnpm add -D @kodansha/diagram-docs
 ```
 
 Markdown への図の埋め込みは [書き方ガイド](packages/diagram-docs/docs/writing.md)、図の JSON は [diagram-player の仕様](packages/diagram-player/docs/spec.md) を参照。Claude Code や Codex で資料と図を作るための [skill](packages/diagram-docs/README.md#コーディングエージェント向けの-skill) も同梱している。

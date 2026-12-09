@@ -15,7 +15,7 @@ importers:
   packages/diagram-docs:
     dependencies:
       '@kodansha/diagram-player':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../diagram-player
       markdown-it:
         specifier: 14.3.3

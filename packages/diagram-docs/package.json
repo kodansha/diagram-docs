@@ -15,10 +15,11 @@
   "scripts": {
     "build": "node bin/diagram-docs.mjs build",
     "test": "node --test test/*.test.mjs",
-    "test:browser": "npm --prefix ../diagram-player run build && node --test test/browser.mjs"
+    "test:browser": "npm --prefix ../diagram-player run build && node --test test/browser.mjs",
+    "prepack": "node scripts/bundle-player.mjs"
   },
   "dependencies": {
-    "@kodansha/diagram-player": "workspace:^",
+    "@kodansha/diagram-player": "workspace:*",
     "markdown-it": "14.3.3"
   },
   "devDependencies": {
@@ -32,6 +33,7 @@
     "src",
     "assets",
     "docs",
-    "skills"
+    "skills",
+    "player"
   ]
 }

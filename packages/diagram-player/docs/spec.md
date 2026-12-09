@@ -24,7 +24,7 @@ docs/flows/
 | 状態 | [states.schema.json](../schema/states.schema.json) |
 | 用語集 | [glossary.schema.json](../schema/glossary.schema.json) |
 
-各ファイルの `$schema` に対応するスキーマへのパスを書くと、エディタで補完できる。パッケージは `node_modules/@kodansha/diagram-player/schema/` にスキーマを同梱している。
+各ファイルの `$schema` に対応するスキーマへのパスを書くと、エディタで補完できる。パッケージは `node_modules/@kodansha/diagram-player/schema/` にスキーマを同梱している。diagram-docs だけを入れた場合は、diagram-docs が使う版のスキーマが `node_modules/@kodansha/diagram-docs/player/schema/` にある。
 
 ## 構成図と流れ
 
