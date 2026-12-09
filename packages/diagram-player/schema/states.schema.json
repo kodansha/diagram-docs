@@ -8,7 +8,25 @@
   "additionalProperties": false,
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-    "texts": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+    "texts": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "fieldKey": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$" },
+    "fieldDefs": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["key"], "additionalProperties": false,
+        "properties": {
+          "key": { "$ref": "#/$defs/fieldKey", "description": "標準の項目名（by・when など）か、各遷移・状態の fields に書くキー。" },
+          "label": { "type": "string", "minLength": 1, "description": "見出し。省くと標準の見出し（独自の項目はキーそのもの）。" },
+          "empty": { "type": "string", "minLength": 1, "description": "値が無いときに出す言葉。省くと、値が無い行は出さない。" }
+        }
+      }
+    },
+    "fieldValues": {
+      "type": "object",
+      "description": "独自の項目の値。キーは fields.transition / fields.state に書いたもの。配列は箇条書きになる。",
+      "propertyNames": { "$ref": "#/$defs/fieldKey" },
+      "additionalProperties": { "anyOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/texts" }] }
+    }
   },
   "properties": {
     "$schema": { "type": "string" },
@@ -19,6 +37,24 @@
     "summary": { "type": "string" },
     "code": { "type": "string", "description": "状態を進めるコードのパス（リポジトリのルートから）。" },
     "glossary": { "type": "string", "description": "用語集へのパス。このファイルからの相対パス。" },
+    "fields": {
+      "type": "object", "additionalProperties": false,
+      "description": "説明欄に出す行と順番。書いた種類（transition / state）は、書いた行だけを書いた順に出す。書かなければ標準の行を出す。",
+      "properties": {
+        "transition": { "$ref": "#/$defs/fieldDefs", "description": "遷移の欄。標準の行: by（担当）・when（いつ）・does（処理内容）・notify（通知、無いときは「なし」）・log（操作ログ、無いときは「記録しない」）。" },
+        "state": { "$ref": "#/$defs/fieldDefs", "description": "状態の欄。標準の行: screen（画面）・job（labels.job、既定はシステム）・person（人）。" }
+      }
+    },
+    "labels": {
+      "type": "object",
+      "description": "行の見出しではない言葉。書いたキーだけを置き換える。知らないキーは validate が警告する。",
+      "additionalProperties": { "type": "string", "minLength": 1 },
+      "properties": {
+        "job": { "type": "string", "minLength": 1, "description": "by: job の値。凡例と、状態の job の既定の見出しにも使う。既定: システム" },
+        "person": { "type": "string", "minLength": 1, "description": "by: person の値。凡例にも使う。既定: 人（画面・CLI）" },
+        "current": { "type": "string", "minLength": 1, "description": "状態の欄の頭に付ける言葉（「いまの状態：〇〇」）。既定: いまの状態" }
+      }
+    },
     "states": {
       "type": "array", "minItems": 1,
       "items": {
@@ -32,8 +68,9 @@
             "properties": { "col": { "type": "integer", "minimum": 0 }, "row": { "type": "integer", "minimum": 0 } }
           },
           "screen": { "type": "string", "description": "この状態のとき、画面に何が出るか。" },
-          "job": { "type": "string", "description": "この状態のあいだ、定期ジョブ（仕組み）が何をするか。" },
+          "job": { "type": "string", "description": "この状態のあいだ、システム（定期ジョブなどの仕組み）が何をするか。" },
           "person": { "type": "string", "description": "この状態のとき、人が何をする・できるか。" },
+          "fields": { "$ref": "#/$defs/fieldValues" },
           "terms": { "type": "array", "items": { "type": "string" } }
         }
       }
@@ -50,12 +87,13 @@
           "id": { "$ref": "#/$defs/id" },
           "from": { "type": "string" },
           "to": { "type": "string", "description": "from と同じなら、状態は変わらない回（矢印は状態の上の輪）。" },
-          "by": { "enum": ["job", "person"], "description": "だれが動かすか。job: 定期ジョブ（仕組みが自分で）、person: 人（画面・CLI）。" },
+          "by": { "enum": ["job", "person"], "description": "だれが動かすか。job: システム（定期ジョブなど、仕組みが自分で）、person: 人（画面・CLI）。" },
           "label": { "type": "string", "minLength": 1, "description": "矢印に付ける短い名前。" },
           "when": { "type": "string" },
           "does": { "$ref": "#/$defs/texts" },
-          "notify": { "type": "string", "description": "出す知らせ。出すときだけ書く。" },
-          "log": { "type": "string", "description": "書く操作ログの action。書くときだけ書く。" }
+          "notify": { "type": "string", "description": "出す通知。出すときだけ書く。" },
+          "log": { "type": "string", "description": "書く操作ログの action。書くときだけ書く。" },
+          "fields": { "$ref": "#/$defs/fieldValues" }
         }
       }
     },

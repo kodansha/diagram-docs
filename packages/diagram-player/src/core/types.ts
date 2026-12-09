@@ -251,6 +251,8 @@ export interface StateSpec {
   job?: string;
   /** What a person does or can do in this state. */
   person?: string;
+  /** Free fields, shown where `fields.state` of the states JSON lists them. */
+  fields?: StateFieldValues;
   terms?: string[];
 }
 
@@ -270,7 +272,56 @@ export interface StateTransition {
   notify?: string;
   /** Operation log action written (only when one is). */
   log?: string;
+  /** Free fields, shown where `fields.transition` of the states JSON lists them. */
+  fields?: StateFieldValues;
 }
+
+/** A free field's text, or a list shown as bullets. */
+export type StateFieldValues = Record<string, string | string[]>;
+
+/** One row of a card: a standard property or a free field, its heading, and what to show when it has no value. */
+export interface StateFieldDef {
+  key: string;
+  /** Heading. Omitted: the standard heading for a standard key, else the key itself. */
+  label?: string;
+  /** Shown when the value is missing. Omitted: the row is left out. */
+  empty?: string;
+}
+
+/** Which rows the cards show, in order. A list that is left out shows the standard rows. */
+export interface StatesFields {
+  transition?: StateFieldDef[];
+  state?: StateFieldDef[];
+}
+
+/** Words that are not a row heading: the values of `by` (also the legend) and the head of the state box. */
+export interface StatesLabels {
+  job?: string;
+  person?: string;
+  current?: string;
+}
+
+/** The words used when the JSON's `labels` does not say otherwise. Keep docs/spec.md in step. */
+export const STATES_LABELS: Required<StatesLabels> = {
+  job: 'システム',
+  person: '人（画面・CLI）',
+  current: 'いまの状態',
+};
+
+/** Standard rows: the transition and state properties the player knows, with their default headings. */
+export const STATES_TRANSITION_FIELDS: readonly (StateFieldDef & { label: string })[] = [
+  { key: 'by', label: '担当' },
+  { key: 'when', label: 'いつ' },
+  { key: 'does', label: '処理内容' },
+  { key: 'notify', label: '通知', empty: 'なし' },
+  { key: 'log', label: '操作ログ', empty: '記録しない' },
+];
+/** The `job` heading follows `labels.job` unless a `fields.state` entry gives one. */
+export const STATES_STATE_FIELDS: readonly (StateFieldDef & { label: string })[] = [
+  { key: 'screen', label: '画面' },
+  { key: 'job', label: 'システム' },
+  { key: 'person', label: '人' },
+];
 
 export interface StatesSpec {
   specVersion: 1;
@@ -280,6 +331,10 @@ export interface StatesSpec {
   summary?: string;
   code?: string;
   glossary?: string;
+  /** Which rows the cards show, in order, and their headings. */
+  fields?: StatesFields;
+  /** Overrides for the words that are not row headings. */
+  labels?: StatesLabels;
   states: StateSpec[];
   /** How the first state is entered (e.g. registration by a person). */
   start: { to: string; label: string; does?: string[] };
