@@ -11,10 +11,10 @@ Markdown と [diagram-player](../diagram-player/README.md) の図から、静的
 npm から入れる。
 
 ```bash
-pnpm add -D @kodansha/diagram-docs @kodansha/diagram-player
+pnpm add -D @kodansha/diagram-docs
 ```
 
-`diagram-player` も直接の開発依存に入れる。pnpm で schema・検証コマンド・同梱ドキュメントを利用側から参照するために必要。
+図の部品の [diagram-player](../diagram-player/README.md) は diagram-docs の依存として入る。図の検証も `diagram-docs validate` で行えるため、別に入れる必要はない。
 
 ### 設定と実行
 
@@ -31,9 +31,12 @@ export default {
 ```
 
 ```bash
-pnpm exec diagram-docs dev   # http://localhost:4400/ でプレビュー。保存すると再生成
-pnpm exec diagram-docs build # outDir に書き出し、出力の制約を検証
+pnpm exec diagram-docs dev      # http://localhost:4400/ でプレビュー。保存すると再生成
+pnpm exec diagram-docs build    # outDir に書き出し、出力の制約を検証
+pnpm exec diagram-docs validate # 設定の flowsDir にある図の JSON を検証（--json で JSON 出力）
 ```
+
+`validate` は、`build` がサイトに入れるのと同じ版の diagram-player で図を検証する。エラーがあれば終了コード 1 を返す。フォルダやファイルを渡すと、設定の `flowsDir` の代わりにそれを検証する。
 
 生成に失敗した場合は、前回成功した出力を残す。設定の一覧と既定値は [設定ガイド](docs/configuration.md) を参照。
 
