@@ -1,5 +1,11 @@
 # @kodansha/diagram-player
 
+## 0.12.1
+
+### Patch Changes
+
+- b073e12: 見本の架空のイベント申込サービスの名前を「つどい」から「セキトリ」に変える。同梱のドキュメントにある見本の名前と場所（examples/sekitori）も合わせる。
+
 ## 0.12.0
 
 ### Patch Changes

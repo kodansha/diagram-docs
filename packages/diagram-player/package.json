@@ -1,6 +1,6 @@
 {
   "name": "@kodansha/diagram-player",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Animated, step-through architecture flow diagrams as a Web Component",
   "repository": {
     "type": "git",
