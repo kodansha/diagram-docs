@@ -4,7 +4,7 @@
 
 **AWS の構成図を再生して、矢印を押すと通信の中身まで読める。** diagram-docs は、Markdown と JSON から、読む人が操作できる技術資料を作る。
 
-https://github.com/user-attachments/assets/451c96d7-6c73-47c2-9cc9-f4e83937b1d0
+https://github.com/user-attachments/assets/02c46819-b34a-4735-89c5-80912e64c5dd
 
 **[ブラウザで触れるデモ](https://kodansha.github.io/diagram-docs/)**
 
