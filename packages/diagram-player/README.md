@@ -46,7 +46,7 @@ pnpm add -D @kodansha/diagram-player
 
 ## サンプル
 
-架空のイベント申込サービス「つどい」を [単独 HTML](../../examples/tsudoi/player.html) と [資料サイトの Markdown](../../examples/tsudoi/docs/dev/README.md) で用意している。同時申込・キャンセル待ち・通知の再試行を、流れ・判定・状態の図で追える。ローカルでの起動は [開発ガイド](docs/development.md) を参照。
+架空のイベント申込サービス「セキトリ」を [単独 HTML](../../examples/sekitori/player.html) と [資料サイトの Markdown](../../examples/sekitori/docs/dev/README.md) で用意している。同時申込・キャンセル待ち・通知の再試行を、流れ・判定・状態の図で追える。ローカルでの起動は [開発ガイド](docs/development.md) を参照。
 
 ## JSON の定義
 

@@ -17,9 +17,9 @@
         "aws-cloudfront"
       ],
       "data": {
-        "start": "GET https://tsudoi.example/events/evt_print",
+        "start": "GET https://sekitori.example/events/evt_print",
         "headers": {
-          "Host": "tsudoi.example",
+          "Host": "sekitori.example",
           "Accept": "text/html",
           "Accept-Language": "ja"
         }
@@ -39,7 +39,7 @@
       "data": {
         "start": "GET /events/evt_print/index.html HTTP/1.1",
         "headers": {
-          "Host": "tsudoi-web.s3.ap-northeast-1.amazonaws.com",
+          "Host": "sekitori-web.s3.ap-northeast-1.amazonaws.com",
           "Authorization": "AWS4-HMAC-SHA256 Credential=<CloudFront の認証情報>/20261203/ap-northeast-1/s3/aws4_request, SignedHeaders=host;x-amz-date, Signature=<署名>",
           "x-amz-date": "20261203T010203Z"
         }
@@ -92,7 +92,7 @@
       "label": "イベントに申し込む",
       "note": "申込フォームの送信は、静的画面と同じドメインの /api/ に届く。",
       "data": {
-        "start": "POST https://tsudoi.example/api/events/evt_print/reservations",
+        "start": "POST https://sekitori.example/api/events/evt_print/reservations",
         "body": {
           "participantId": "person_aoi",
           "waitlist": true
@@ -117,7 +117,7 @@
       "data": {
         "start": "POST /api/events/evt_print/reservations HTTP/1.1",
         "headers": {
-          "Host": "tsudoi.example",
+          "Host": "sekitori.example",
           "Content-Type": "application/json",
           "Idempotency-Key": "demo-aoi-01",
           "Cookie": "session=<demo-session>",
@@ -145,7 +145,7 @@
       "data": {
         "start": "POST /api/events/evt_print/reservations HTTP/1.1",
         "headers": {
-          "Host": "tsudoi.example",
+          "Host": "sekitori.example",
           "Content-Type": "application/json",
           "Idempotency-Key": "demo-aoi-01",
           "X-Forwarded-For": "203.0.113.24, 192.0.2.10",
@@ -158,7 +158,7 @@
           "waitlist": true
         },
         "target": {
-          "targetGroup": "tsudoi-api",
+          "targetGroup": "sekitori-api",
           "target": "10.0.11.23:8080",
           "healthy": true
         }
@@ -273,8 +273,8 @@
       "data": {
         "start": "ECS RunTask",
         "task": {
-          "cluster": "tsudoi",
-          "taskDefinition": "tsudoi-notification-worker",
+          "cluster": "sekitori",
+          "taskDefinition": "sekitori-notification-worker",
           "launchType": "FARGATE",
           "count": 1,
           "networkConfiguration": {
@@ -342,7 +342,7 @@
       "data": {
         "connection": {
           "from": "10.0.11.57:49152（通知ワーカーのタスク）",
-          "to": "mail.tsudoi.example:443",
+          "to": "mail.sekitori.example:443",
           "protocol": "TCP → TLS 1.3"
         },
         "route": {
@@ -372,7 +372,7 @@
         "retry"
       ],
       "data": {
-        "start": "POST https://mail.tsudoi.example/messages",
+        "start": "POST https://mail.sekitori.example/messages",
         "headers": {
           "Idempotency-Key": "msg_aoi"
         },
@@ -449,7 +449,7 @@
       ],
       "data": {
         "log": {
-          "logGroup": "/ecs/tsudoi-notification-worker",
+          "logGroup": "/ecs/sekitori-notification-worker",
           "logStream": "worker/notification/<タスク ID>",
           "timestamp": "2026-12-03T01:03:05.120Z"
         },

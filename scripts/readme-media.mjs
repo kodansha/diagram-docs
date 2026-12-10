@@ -23,8 +23,8 @@ try {
     await page.close();
   };
   await still('aws-architecture/', 'aws-architecture.png', 'flow-player .fp-svg', async page => {
-    await page.getByRole('button', { name: '図だけを大きく見る' }).click();
-    await page.locator('flow-player').evaluate(el => {
+    await page.getByRole('button', { name: '図だけを大きく見る' }).first().click();
+    await page.locator('flow-player').first().evaluate(el => {
       el.step(21);
       // 静止画では経路を残し、サービス名に重なるステップの吹き出しだけを隠す。
       const style = document.createElement('style');
@@ -45,9 +45,9 @@ try {
     await state.locator('.steps .step').nth(2).click();
   });
   await still('aws-architecture/', 'glossary-drawer.png', null, async page => {
-    const diagram = page.locator('flow-player');
+    const diagram = page.locator('flow-player').first();
     await diagram.locator('.fp-svg').waitFor();
-    await page.getByRole('button', { name: '図だけを大きく見る' }).click();
+    await page.getByRole('button', { name: '図だけを大きく見る' }).first().click();
     await diagram.evaluate(el => el.step(7));
     await diagram.locator('g.has-term', { has: page.locator('title', { hasText: /^申込 API:/ }) }).click();
     await diagram.locator('[data-r="drawer"]:not([hidden])').waitFor();

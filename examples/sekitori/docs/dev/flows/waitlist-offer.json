@@ -157,14 +157,14 @@
       "label": "参加できることを知らせる",
       "note": "実在しない配信サービスへの例。メッセージIDを配信キーとして再送時にも使い、同じメールを重複配信しない契約としている。",
       "data": {
-        "start": "POST https://mail.tsudoi.example/messages",
+        "start": "POST https://mail.sekitori.example/messages",
         "headers": {
           "Idempotency-Key": "msg_offer_01"
         },
         "body": {
           "to": "minato@example.com",
           "subject": "版画ワークショップに空きが出ました",
-          "acceptUrl": "https://tsudoi.example/offers/demo-offer-token",
+          "acceptUrl": "https://sekitori.example/offers/demo-offer-token",
           "expiresAt": "2027-04-10T10:20:00+09:00"
         }
       },

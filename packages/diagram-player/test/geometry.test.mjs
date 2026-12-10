@@ -55,11 +55,11 @@ function crossings(dir, compact = false) {
 }
 
 test('routes in the example never pass through another node', () => {
-  assert.deepEqual(crossings('../../examples/tsudoi/docs/dev/flows'), []);
+  assert.deepEqual(crossings('../../examples/sekitori/docs/dev/flows'), []);
 });
 
 test('compact layouts keep column order, close empty rows and never cross a node', () => {
-  assert.deepEqual(crossings('../../examples/tsudoi/docs/dev/flows', true), []);
+  assert.deepEqual(crossings('../../examples/sekitori/docs/dev/flows', true), []);
   const layers = ['a', 'b', 'c'].map(id => ({ id, label: id }));
   const nodes = [
     { id: 'x', label: 'x', layer: 'a', row: 1 },

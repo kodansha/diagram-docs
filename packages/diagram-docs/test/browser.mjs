@@ -13,7 +13,7 @@ import { loadConfig, normalizeConfig } from '../src/config.mjs';
 // The repository's own docs (diagram-docs.config.mjs at the root) are what the browser checks run against.
 const site = await loadConfig(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'diagram-docs.config.mjs'));
 
-const mount = '/demos/tsudoi/';
+const mount = '/demos/sekitori/';
 let browser, server, dir, origin, files, foldersSrc, flatSrc;
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'docs-browser-'));

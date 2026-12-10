@@ -19,7 +19,7 @@
       "data": {
         "start": "POST /api/login-links HTTP/1.1",
         "headers": {
-          "Host": "tsudoi.example",
+          "Host": "sekitori.example",
           "Content-Type": "application/json"
         },
         "body": {
@@ -113,14 +113,14 @@
         "login-link"
       ],
       "data": {
-        "start": "POST https://mail.tsudoi.example/messages",
+        "start": "POST https://mail.sekitori.example/messages",
         "headers": {
           "Idempotency-Key": "msg_login_aoi"
         },
         "body": {
           "to": "aoi@example.com",
           "template": "login-link",
-          "link": "https://tsudoi.example/api/login/callback?token=<トークン>",
+          "link": "https://sekitori.example/api/login/callback?token=<トークン>",
           "expiresInMinutes": 15
         }
       }
@@ -151,7 +151,7 @@
       "data": {
         "start": "GET /api/login/callback?token=<トークン> HTTP/1.1",
         "headers": {
-          "Host": "tsudoi.example"
+          "Host": "sekitori.example"
         }
       }
     },

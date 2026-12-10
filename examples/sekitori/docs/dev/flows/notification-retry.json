@@ -31,7 +31,7 @@
       "label": "確認メールを送る",
       "note": "初回の配信。再試行しても同じキーを使う。",
       "data": {
-        "start": "POST https://mail.tsudoi.example/messages",
+        "start": "POST https://mail.sekitori.example/messages",
         "headers": {
           "Idempotency-Key": "msg_aoi"
         },
@@ -108,7 +108,7 @@
       "label": "同じ配信キーで再送",
       "note": "応答が失われただけで初回が受理されていた場合も、配信サービスが同じキーを同じ送信として扱う契約。",
       "data": {
-        "start": "POST https://mail.tsudoi.example/messages",
+        "start": "POST https://mail.sekitori.example/messages",
         "headers": {
           "Idempotency-Key": "msg_aoi"
         },

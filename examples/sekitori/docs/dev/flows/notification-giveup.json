@@ -36,7 +36,7 @@
         "idempotency"
       ],
       "data": {
-        "start": "POST https://mail.tsudoi.example/messages",
+        "start": "POST https://mail.sekitori.example/messages",
         "headers": {
           "Idempotency-Key": "msg_aoi"
         },
@@ -92,7 +92,7 @@
       "data": {
         "start": "GET /api/admin/outbox?status=failed HTTP/1.1",
         "headers": {
-          "Host": "tsudoi.example",
+          "Host": "sekitori.example",
           "Authorization": "Bearer <スタッフのセッショントークン>"
         }
       }
@@ -239,7 +239,7 @@
         "retry"
       ],
       "data": {
-        "start": "POST https://mail.tsudoi.example/messages",
+        "start": "POST https://mail.sekitori.example/messages",
         "headers": {
           "Idempotency-Key": "msg_aoi"
         },

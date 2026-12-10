@@ -14,7 +14,7 @@
 
 ## 共通サンプル
 
-リポジトリの `examples/tsudoi` に、架空のイベント申込サービス「つどい」を置く。サイト・単独HTML・テスト・READMEの画像と動画が同じJSONを使う。見せる要素とその理由は `docs/sample-design.md` を参照。
+リポジトリの `examples/sekitori` に、架空のイベント申込サービス「セキトリ」を置く。サイト・単独HTML・テスト・READMEの画像と動画が同じJSONを使う。見せる要素とその理由は `docs/sample-design.md` を参照。
 
 パッケージのディレクトリで次を実行できる。
 
@@ -24,7 +24,7 @@ npm run typecheck
 npm run validate:example
 ```
 
-単独HTMLは、リポジトリのルートで `python3 -m http.server 8766` を実行して `http://localhost:8766/examples/tsudoi/player.html` から開く。先にこのパッケージをビルドする。
+単独HTMLは、リポジトリのルートで `python3 -m http.server 8766` を実行して `http://localhost:8766/examples/sekitori/player.html` から開く。先にこのパッケージをビルドする。
 
 ## 制約と配布
 

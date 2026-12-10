@@ -34,6 +34,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      # diagram-player を作ってから、架空の見本資料（examples/tsudoi）を作り、出力の制約も確かめる
+      # diagram-player を作ってから、架空の見本資料（examples/sekitori）を作り、出力の制約も確かめる
       - run: pnpm build
       - run: pnpm validate:example

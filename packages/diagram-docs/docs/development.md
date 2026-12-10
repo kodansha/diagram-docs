@@ -37,4 +37,4 @@ corepack pnpm --filter @kodansha/diagram-docs test:browser
 
 ## 公開用サンプル
 
-`examples/tsudoi` の架空のイベント申込サービスを、サイト・単独HTML・ブラウザテスト・READMEの画像と動画で共有する。題材と見せる要素の理由は、リポジトリの `docs/sample-design.md` にまとめている。図の形式検証と、実装の業務ロジックの検証は区別する。
+`examples/sekitori` の架空のイベント申込サービスを、サイト・単独HTML・ブラウザテスト・READMEの画像と動画で共有する。題材と見せる要素の理由は、リポジトリの `docs/sample-design.md` にまとめている。図の形式検証と、実装の業務ロジックの検証は区別する。

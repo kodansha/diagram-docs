@@ -7,7 +7,7 @@ const ctx = {
   from: 'docs/dev/reservation.md',
   pages: new Map([['docs/dev/README.md', './'], ['docs/dev/reservation.md', 'reservation/'], ['docs/dev/waitlist.md', 'waitlist/']]),
   flowsDir: 'docs/dev/flows',
-  repoUrl: 'https://github.com/example/tsudoi',
+  repoUrl: 'https://github.com/example/sekitori',
   flowIds: new Map([['reservation', 'reservation.json'], ['seat-race', 'seat-race.json']]),
 };
 
@@ -21,9 +21,9 @@ test('links: pages use directory URLs, the flows folder becomes the flows page, 
   assert.equal(rewriteHref('waitlist.md#予約', ctx), 'waitlist/#予約');
   assert.equal(rewriteHref('README.md', ctx), './');
   assert.equal(rewriteHref('flows/', ctx), 'flows/');
-  assert.equal(rewriteHref('../decisions.md', ctx), 'https://github.com/example/tsudoi/blob/main/docs/decisions.md');
-  assert.equal(rewriteHref('../../packages/diagram-player', ctx), 'https://github.com/example/tsudoi/blob/main/packages/diagram-player');
-  assert.equal(rewriteHref('../../infra/lib/', ctx), 'https://github.com/example/tsudoi/tree/main/infra/lib');
+  assert.equal(rewriteHref('../decisions.md', ctx), 'https://github.com/example/sekitori/blob/main/docs/decisions.md');
+  assert.equal(rewriteHref('../../packages/diagram-player', ctx), 'https://github.com/example/sekitori/blob/main/packages/diagram-player');
+  assert.equal(rewriteHref('../../infra/lib/', ctx), 'https://github.com/example/sekitori/tree/main/infra/lib');
   assert.equal(rewriteHref('#見出し', ctx), '#見出し');
   assert.equal(rewriteHref('https://example.com/a.md', ctx), 'https://example.com/a.md');
 });
@@ -125,9 +125,9 @@ test('HTML in Markdown: a few tags GitHub renders pass, anything else stays text
 });
 
 test('links to code follow the configured branch, and stay as written without a repository', () => {
-  assert.equal(rewriteHref('../../infra/a.ts', { ...ctx, branch: 'develop' }), 'https://github.com/example/tsudoi/blob/develop/infra/a.ts');
+  assert.equal(rewriteHref('../../infra/a.ts', { ...ctx, branch: 'develop' }), 'https://github.com/example/sekitori/blob/develop/infra/a.ts');
   assert.equal(rewriteHref('../../infra/a.ts', { ...ctx, repoUrl: null }), '../../infra/a.ts');
-  assert.equal(rewriteHref('flows/', { ...ctx, flowsDir: null }), 'https://github.com/example/tsudoi/tree/main/docs/dev/flows');
+  assert.equal(rewriteHref('flows/', { ...ctx, flowsDir: null }), 'https://github.com/example/sekitori/tree/main/docs/dev/flows');
 });
 
 test('an unfinished tag after an allowed one is text, not markup the page could finish', () => {

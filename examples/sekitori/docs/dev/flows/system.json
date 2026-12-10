@@ -1,7 +1,7 @@
 {
   "$schema": "../../../../../packages/diagram-player/schema/system.schema.json",
   "specVersion": 1,
-  "name": "つどい（架空のイベント申込サービス）",
+  "name": "セキトリ（架空のイベント申込サービス）",
   "glossary": "glossary.json",
   "layers": [
     {
@@ -24,7 +24,7 @@
   "groups": [
     {
       "id": "service",
-      "label": "つどい",
+      "label": "セキトリ",
       "color": "0891B2",
       "style": "solid"
     },
