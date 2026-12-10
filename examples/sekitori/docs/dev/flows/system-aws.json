@@ -1,7 +1,7 @@
 {
   "$schema": "../../../../../packages/diagram-player/schema/system.schema.json",
   "specVersion": 1,
-  "name": "つどいのAWS構成",
+  "name": "セキトリのAWS構成",
   "glossary": "glossary.json",
   "icons": {
     "aws-cloud": {

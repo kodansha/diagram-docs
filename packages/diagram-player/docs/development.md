@@ -8,7 +8,7 @@ corepack pnpm --filter @kodansha/diagram-player typecheck
 python3 -m http.server
 ```
 
-ブラウザで `http://localhost:8000/examples/tsudoi/player.html` を開く。`test` はビルドと Node.js のテストを実行する。
+ブラウザで `http://localhost:8000/examples/sekitori/player.html` を開く。`test` はビルドと Node.js のテストを実行する。
 
 ## 内部構成
 

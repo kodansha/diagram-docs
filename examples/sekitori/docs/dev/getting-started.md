@@ -120,11 +120,11 @@ hello
 | ファイル | 役割 |
 |---|---|
 | `diagram-docs.config.mjs` | サイトの設定（名前・フォルダ・流れの並び・メニューの見出し） |
-| `examples/tsudoi/docs/dev/*.md` | 各ページ。`README.md` がトップページで、そこからのリンクの順がメニューの順になる。front matter の `kind` で、はじめに・デモの下のどの見出しに入るかが決まる |
-| `examples/tsudoi/docs/dev/architecture/` | フォルダにまとめたページ。`README.md` が全体の構成、その下に申込APIの中 |
-| `examples/tsudoi/docs/dev/flows/system.json` | アプリケーションの構成図。[全体の構成](architecture/README.md)などの流れで使う |
-| `examples/tsudoi/docs/dev/flows/system-aws.json` | AWS の構成図。[トップ](README.md)と[AWS 構成の詳細](aws-architecture.md)で使う |
-| `examples/tsudoi/docs/dev/flows/*.json` | 流れ・判定・状態の図と、用語集 |
+| `examples/sekitori/docs/dev/*.md` | 各ページ。`README.md` がトップページで、そこからのリンクの順がメニューの順になる。front matter の `kind` で、はじめに・デモの下のどの見出しに入るかが決まる |
+| `examples/sekitori/docs/dev/architecture/` | フォルダにまとめたページ。`README.md` が全体の構成、その下に申込APIの中 |
+| `examples/sekitori/docs/dev/flows/system.json` | アプリケーションの構成図。[全体の構成](architecture/README.md)などの流れで使う |
+| `examples/sekitori/docs/dev/flows/system-aws.json` | AWS の構成図。[トップ](README.md)と[AWS 構成の詳細](aws-architecture.md)で使う |
+| `examples/sekitori/docs/dev/flows/*.json` | 流れ・判定・状態の図と、用語集 |
 | `.github/workflows/pages.yml` | main への push で書き出し、GitHub Pages に出す |
 
 ## もっと詳しく

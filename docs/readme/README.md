@@ -1,6 +1,6 @@
 # README の画像・動画の再生成
 
-[ルート README](../../README.md) の画像と動画は、[examples/tsudoi](../../examples/tsudoi) の資料サイトから生成する。図やサイトの見た目を変えたら作り直す。以下のコマンドはリポジトリのルートで実行する。
+[ルート README](../../README.md) の画像と動画は、[examples/sekitori](../../examples/sekitori) の資料サイトから生成する。図やサイトの見た目を変えたら作り直す。以下のコマンドはリポジトリのルートで実行する。
 
 ## 準備
 

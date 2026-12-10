@@ -57,19 +57,19 @@ test('a repository without a README or diagrams still gets a site: pages by file
   mkdirSync(join(dir, 'docs'));
   writeFileSync(join(dir, 'docs', 'b-search.md'), '# 検索\n\n<details>\n<summary>Q1. 答えは？</summary>\n\nこれ\n</details>\n\n[コード](../src/a.ts)\n');
   writeFileSync(join(dir, 'docs', 'a-deploy.md'), '# デプロイ\n\n```mermaid\nflowchart LR\n  a-->b\n```\n');
-  const site = normalizeConfig({ title: 'つどい 開発資料', sourceDir: 'docs', outDir: 'site', repoUrl: 'https://github.com/example/tsudoi', branch: 'develop' }, dir);
+  const site = normalizeConfig({ title: 'セキトリ 開発資料', sourceDir: 'docs', outDir: 'site', repoUrl: 'https://github.com/example/sekitori', branch: 'develop' }, dir);
   const written = build({ site });
   assert.deepEqual(checkOutput(written), []);
   assert.ok(!written.some(f => f.startsWith('flows') || f.startsWith('glossary/') || f === 'assets/diagram-player.js'));
   assert.ok(!written.some(f => f.includes('mermaid')));
   const index = readFileSync(join(dir, 'site', 'index.html'), 'utf8');
-  assert.match(index, /<title>つどい 開発資料<\/title>/);
+  assert.match(index, /<title>セキトリ 開発資料<\/title>/);
   assert.ok(index.indexOf('a-deploy/') < index.indexOf('b-search/'));
   assert.doesNotMatch(index, /class="brand-mark"/); // no logo configured
   const page = readFileSync(join(dir, 'site', 'b-search', 'index.html'), 'utf8');
   assert.match(page, /<details>\n<summary>Q1\. 答えは？<\/summary>/);
-  assert.match(page, /https:\/\/github\.com\/example\/tsudoi\/blob\/develop\/src\/a\.ts/);
-  assert.match(page, /https:\/\/github\.com\/example\/tsudoi\/blob\/develop\/docs\/b-search\.md/); // the page's source
+  assert.match(page, /https:\/\/github\.com\/example\/sekitori\/blob\/develop\/src\/a\.ts/);
+  assert.match(page, /https:\/\/github\.com\/example\/sekitori\/blob\/develop\/docs\/b-search\.md/); // the page's source
   // The search index: every page, its text by heading, without tags.
   assert.ok(written.includes('assets/search.json'));
   const search = JSON.parse(readFileSync(join(dir, 'site', 'assets', 'search.json'), 'utf8'));

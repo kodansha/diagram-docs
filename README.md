@@ -4,7 +4,7 @@
 
 **AWS の構成図を再生して、矢印を押すと通信の中身まで読める。** diagram-docs は、Markdown と JSON から、読む人が操作できる技術資料を作る。
 
-https://github.com/user-attachments/assets/451c96d7-6c73-47c2-9cc9-f4e83937b1d0
+https://github.com/user-attachments/assets/02c46819-b34a-4735-89c5-80912e64c5dd
 
 **[ブラウザで触れるデモ](https://kodansha.github.io/diagram-docs/)**
 
@@ -38,7 +38,7 @@ CloudFront と S3 による画面配信、VPC 内の申込処理、定期起動�
 
 Markdown に図のブロックを置き、用語集・メニュー・注記を備えた静的サイトを作る。元の Markdown は GitHub でも読め、サイトは静的ホスティングで配信できる形で書き出す。
 
-<img src="docs/readme/docs-site.png" alt="架空のイベント申込サービス「つどい」の資料。左にメニュー、中央にすべての流れを再生する図、右にいまのステップの説明" width="720">
+<img src="docs/readme/docs-site.png" alt="架空のイベント申込サービス「セキトリ」の資料。左にメニュー、中央にすべての流れを再生する図、右にいまのステップの説明" width="720">
 
 図は JSON で管理し、変更を差分でレビューできる。`diagram-docs validate` は JSON の形式やノード・用語などの参照の整合性を検証する。実際のコードと図の内容が一致するかは、利用側のテストやレビューで確かめる。
 
@@ -62,12 +62,12 @@ Markdown への図の埋め込みは [書き方ガイド](packages/diagram-docs/
 ```bash
 corepack pnpm install
 corepack pnpm test         # 両方のパッケージのテスト
-corepack pnpm build        # diagram-player を作り、見本の資料（examples/tsudoi）を書き出す
+corepack pnpm build        # diagram-player を作り、見本の資料（examples/sekitori）を書き出す
 corepack pnpm docs:dev     # 見本の資料を http://localhost:4400/ で開く
 corepack pnpm test:browser # ブラウザの回帰テスト（インストール済みの Chrome を使う）
 ```
 
-`examples/tsudoi` は独立して作った架空のイベント申込サービス。最後の 1 席への同時申込、キャンセル待ちの取り置きと期限切れ、通知失敗からの回復を題材に、3 種類の図と用語集を試せる。申込サービスの実装は含まない。サンプルの狙いは [設計メモ](docs/sample-design.md) にある。
+`examples/sekitori` は独立して作った架空のイベント申込サービス。最後の 1 席への同時申込、キャンセル待ちの取り置きと期限切れ、通知失敗からの回復を題材に、3 種類の図と用語集を試せる。申込サービスの実装は含まない。サンプルの狙いは [設計メモ](docs/sample-design.md) にある。
 
 README の画像・動画を更新するときは [再生成手順](docs/readme/README.md) を参照。
 

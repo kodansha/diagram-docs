@@ -1,4 +1,4 @@
-// README の画像と動画を撮るための土台。見本の資料サイト（examples/tsudoi）を一時フォルダに書き出して手元で出し、Chrome を立てる。
+// README の画像と動画を撮るための土台。見本の資料サイト（examples/sekitori）を一時フォルダに書き出して手元で出し、Chrome を立てる。
 import { createReadStream, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';

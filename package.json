@@ -8,7 +8,7 @@
     "typecheck": "sh scripts/pnpm.sh -r typecheck",
     "test": "sh scripts/pnpm.sh -r test",
     "test:browser": "sh scripts/pnpm.sh --filter @kodansha/diagram-docs test:browser",
-    "validate:example": "node packages/diagram-player/dist/cli.js validate examples/tsudoi/docs/dev/flows",
+    "validate:example": "node packages/diagram-player/dist/cli.js validate examples/sekitori/docs/dev/flows",
     "docs:dev": "sh scripts/pnpm.sh --filter @kodansha/diagram-player build && node packages/diagram-docs/bin/diagram-docs.mjs dev",
     "changeset": "changeset",
     "version-packages": "changeset version",

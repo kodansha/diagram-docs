@@ -17,7 +17,7 @@
         "idempotency"
       ],
       "data": {
-        "start": "POST https://tsudoi.example/api/events/evt_print/reservations",
+        "start": "POST https://sekitori.example/api/events/evt_print/reservations",
         "headers": {
           "Content-Type": "application/json",
           "Idempotency-Key": "demo-aoi-01"
@@ -41,7 +41,7 @@
       "data": {
         "start": "POST /api/events/evt_print/reservations HTTP/1.1",
         "headers": {
-          "Host": "tsudoi.example",
+          "Host": "sekitori.example",
           "Idempotency-Key": "demo-aoi-01",
           "X-Amz-Cf-Id": "<CloudFront のリクエスト ID>"
         },
@@ -68,7 +68,7 @@
           "X-Amzn-Trace-Id": "Root=1-674e5a3b-<ランダム値>"
         },
         "target": {
-          "targetGroup": "tsudoi-api",
+          "targetGroup": "sekitori-api",
           "target": "10.0.11.23:8080",
           "idleTimeout": "60s"
         }
@@ -210,7 +210,7 @@
       ],
       "data": {
         "log": {
-          "logGroup": "/ecs/tsudoi-api",
+          "logGroup": "/ecs/sekitori-api",
           "timestamp": "2026-12-03T01:02:35.410Z"
         },
         "event": {
@@ -253,7 +253,7 @@
         "idempotency"
       ],
       "data": {
-        "start": "POST https://tsudoi.example/api/events/evt_print/reservations",
+        "start": "POST https://sekitori.example/api/events/evt_print/reservations",
         "headers": {
           "Content-Type": "application/json",
           "Idempotency-Key": "demo-aoi-01"
@@ -274,7 +274,7 @@
       "data": {
         "start": "POST /api/events/evt_print/reservations HTTP/1.1",
         "headers": {
-          "Host": "tsudoi.example",
+          "Host": "sekitori.example",
           "Idempotency-Key": "demo-aoi-01",
           "X-Amz-Cf-Id": "<別のリクエスト ID>"
         }
@@ -294,7 +294,7 @@
           "X-Amzn-Trace-Id": "Root=1-674e5a5f-<ランダム値>"
         },
         "target": {
-          "targetGroup": "tsudoi-api",
+          "targetGroup": "sekitori-api",
           "target": "10.0.12.41:8080"
         }
       }

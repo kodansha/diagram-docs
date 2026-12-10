@@ -2,7 +2,7 @@
 
 diagram-docs で読む Markdown の書き方。元の Markdown は GitHub でもそのまま読め、サイトではそこに図や注記が入る。図の JSON の書き方は [diagram-player の仕様](../../diagram-player/docs/spec.md) にある。
 
-見本は [examples/tsudoi](https://github.com/kodansha/diagram-docs/tree/main/examples/tsudoi)（架空のイベント申込サービス「つどい」）。
+見本は [examples/sekitori](https://github.com/kodansha/diagram-docs/tree/main/examples/sekitori)（架空のイベント申込サービス「セキトリ」）。
 
 ## ページとメニュー
 

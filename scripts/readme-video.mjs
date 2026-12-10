@@ -1,4 +1,4 @@
-// README のデモ動画（docs/readme/demo.mp4）を作り直す。架空のイベント申込サービス「つどい」の資料サイトを操作しながら撮り、
+// README のデモ動画（docs/readme/demo.mp4）を作り直す。架空のイベント申込サービス「セキトリ」の資料サイトを操作しながら撮り、
 // 既定は字幕付き・音声なし。ナレーションを付ける場合は Google Cloud Text-to-Speech（TTS=google）か Amazon Polly（TTS=polly）。
 // 使うもの: インストール済みの Google Chrome、ffmpeg。音声なしなら外部認証は不要。
 //   corepack pnpm build && TTS=google GOOGLE_CLOUD_PROJECT=<プロジェクト> node scripts/readme-video.mjs

@@ -1,13 +1,13 @@
 // An independently authored fictional event-registration service, shared by demos and tests.
 export default {
   title: 'diagram-docs インタラクティブデモ',
-  sourceDir: 'examples/tsudoi/docs/dev',
-  flowsDir: 'examples/tsudoi/docs/dev/flows',
+  sourceDir: 'examples/sekitori/docs/dev',
+  flowsDir: 'examples/sekitori/docs/dev/flows',
   flowOrder: ['reservation', 'seat-race', 'waitlist-offer', 'accept-offer', 'checkin', 'notification-retry', 'notification-giveup', 'login'],
   outDir: 'packages/diagram-docs/dist',
   // 各ページの下に、元の Markdown への GitHub のリンクを出す
   repoUrl: 'https://github.com/kodansha/diagram-docs',
-  // メニューの見出し。diagram-docs の説明（はじめに）と、題材「つどい」の資料（デモ）を分ける。
+  // メニューの見出し。diagram-docs の説明（はじめに）と、題材「セキトリ」の資料（デモ）を分ける。
   // どちらも開け閉めでき、最初は開いている。用語集は「参照」に入る
   groups: [
     { name: 'はじめに' },

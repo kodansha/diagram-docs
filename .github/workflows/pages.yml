@@ -1,6 +1,6 @@
 name: Pages
 
-# 見本の資料（examples/tsudoi）を diagram-docs で書き出し、GitHub Pages に出す。
+# 見本の資料（examples/sekitori）を diagram-docs で書き出し、GitHub Pages に出す。
 # 公開先: https://kodansha.github.io/diagram-docs/
 on:
   push:
